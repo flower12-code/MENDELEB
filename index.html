@@ -70,6 +70,16 @@
             25% { transform: translateX(-5px); }
             75% { transform: translateX(5px); }
         }
+        @keyframes heartPop {
+            0% { transform: scale(0) translateY(0); opacity: 1; }
+            50% { transform: scale(1.5) translateY(-20px); opacity: 1; }
+            100% { transform: scale(0) translateY(-60px); opacity: 0; }
+        }
+        @keyframes lifeGain {
+            0% { transform: scale(1); color: #ff3366; text-shadow: 0 0 10px #ff3366; }
+            50% { transform: scale(1.8); color: #ff88aa; text-shadow: 0 0 30px #ff88aa, 0 0 60px #ff3366; }
+            100% { transform: scale(1); color: #ff3366; text-shadow: 0 0 10px #ff3366; }
+        }
 
         .animate-fadeIn { animation: fadeIn 0.4s ease forwards; }
         .animate-slideUp { animation: slideUp 0.5s ease forwards; }
@@ -127,6 +137,8 @@
             display: flex;
             gap: 4px;
             align-items: center;
+            flex-wrap: wrap;
+            max-width: 180px;
         }
 
         .heart-icon {
@@ -139,6 +151,22 @@
             color: #333;
             text-shadow: none;
             opacity: 0.4;
+        }
+        .heart-icon.gaining {
+            animation: lifeGain 0.8s ease;
+        }
+
+        /* Floating +1 LIFE notification */
+        .life-popup {
+            position: absolute;
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(16px, 3.5vmin, 26px);
+            font-weight: 900;
+            color: #ff88aa;
+            text-shadow: 0 0 20px #ff3366, 0 0 40px #ff88aa;
+            pointer-events: none;
+            z-index: 50;
+            animation: heartPop 1.2s ease forwards;
         }
 
         .boss-hp-container {
@@ -420,6 +448,19 @@
             color: #ffaaaa;
         }
 
+        .reward-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #ff3366, #ff88aa);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: clamp(11px, 2vmin, 14px);
+            margin-top: 8px;
+            box-shadow: 0 0 15px rgba(255, 51, 102, 0.6);
+            animation: pulseGlow 1s infinite;
+        }
+
         .quiz-progress {
             display: flex;
             justify-content: center;
@@ -572,6 +613,8 @@
         @media (max-width: 480px) {
             .stats-grid { grid-template-columns: 1fr; }
             .hud-top { gap: 4px; }
+            .lives-display { max-width: 130px; gap: 2px; }
+            .heart-icon { font-size: clamp(14px, 3vmin, 22px); }
         }
 
         @media (orientation: portrait) {
@@ -661,7 +704,7 @@
                     <line x1="32" y1="20" x2="38" y2="20" stroke="#aa00ff" stroke-width="2"/>
                 </svg>
 
-                <svg class="ship-svg" width="140" height="160" viewBox="0 0 60 70">
+                <svg class="ship-svg" width="160" height="180" viewBox="0 0 60 70">
                     <defs>
                         <linearGradient id="shipGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                             <stop offset="0%" style="stop-color:#00f2ff;stop-opacity:1" />
@@ -716,10 +759,11 @@
                 <p>• Setelah Boss dikalahkan, <strong>KUIS GENETIKA</strong> akan muncul.</p>
             </div>
             <div style="margin-bottom:16px;">
-                <p><strong style="color:#00f2ff;">❤️ NYAWA & PERISAI:</strong></p>
-                <p>• Kamu memiliki <strong>5 nyawa</strong>. Setiap terkena serangan, nyawa berkurang 1.</p>
+                <p><strong style="color:#00f2ff;">❤️ NYAWA & REWARD:</strong></p>
+                <p>• Kamu memiliki <strong>5 nyawa</strong> di awal permainan.</p>
+                <p>• Setiap jawaban kuis yang <strong>BENAR</strong> memberi <strong>+1 NYAWA</strong> (maksimal 8 nyawa).</p>
+                <p>• Jawaban salah tidak mengurangi nyawa, hanya tidak mendapat tambahan.</p>
                 <p>• Setelah terkena serangan, kamu mendapat <strong>perisai pelindung</strong> selama 2 detik!</p>
-                <p>• Manfaatkan waktu perisai untuk menghindar dan menyerang balik.</p>
                 <p>• Pesawat kecil: <strong>+10 poin</strong> | Boss: <strong>+50 poin</strong> | Jawaban benar: <strong>+100 poin</strong></p>
             </div>
             <button class="btn" style="width:100%;" onclick="document.getElementById('howto-modal').classList.remove('active')">MENGERTI</button>
@@ -838,7 +882,8 @@ const ctx = canvas.getContext('2d');
 // ==================== GAME STATE ====================
 const G = {
     state: 'menu',
-    player: { x: 0, y: 0, w: 58, h: 68, speed: 7, color: '#00f2ff', alive: true, hitTimer: 0, shieldTimer: 0, shieldDuration: 120 },
+    // Player: enlarged significantly (was 58x68, now ~145x170)
+    player: { x: 0, y: 0, w: 145, h: 170, speed: 8, color: '#00f2ff', alive: true, hitTimer: 0, shieldTimer: 0, shieldDuration: 180, touchRadius: 90 },
     bullets: [],
     enemies: [],
     enemyBullets: [],
@@ -849,7 +894,8 @@ const G = {
     wave: 1,
     score: 0,
     lives: 5,
-    maxLives: 5,
+    maxLives: 8,
+    initialLives: 5,
     smallEnemiesLeft: 0,
     totalSmallEnemies: 0,
     enemiesDestroyed: 0,
@@ -883,6 +929,7 @@ const G = {
     currentWaveForRetry: 1,
     lastCompletedWave: 0,
     waveStartTime: 0,
+    lifePopups: [],
 };
 
 // ==================== QUIZ DATA (10 SOAL) ====================
@@ -1042,6 +1089,16 @@ function playSound(type) {
         gain.gain.setValueAtTime(vol * 1.5, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
         osc.start(now); osc.stop(now + 0.3);
+    } else if (type === 'life') {
+        // Rewarding chime for +1 life
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523, now);       // C5
+        osc.frequency.setValueAtTime(659, now + 0.1); // E5
+        osc.frequency.setValueAtTime(784, now + 0.2); // G5
+        osc.frequency.setValueAtTime(1047, now + 0.3);// C6
+        gain.gain.setValueAtTime(vol * 2.5, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.start(now); osc.stop(now + 0.5);
     }
 }
 
@@ -1078,7 +1135,6 @@ initDnaParticles();
 
 // ==================== WAVE SYSTEM ====================
 function getWaveConfig(wave) {
-    // Difficulty scaling - more gentle
     const smallCount = Math.min(4 + (wave - 1) * 2, 16);
     const bossHP = 12 + (wave - 1) * 8;
     const enemySpeed = 0.8 + (wave - 1) * 0.15;
@@ -1103,10 +1159,8 @@ function startWave(waveNum) {
     G.state = 'playing';
     G.waveStartTime = Date.now();
 
-    // Clear any pending transitions
     if (G.waveTransitionTimer) clearTimeout(G.waveTransitionTimer);
 
-    // Spawn small enemies with staggered timing (more delay for easier waves)
     const spawnDelay = Math.max(300, 500 - waveNum * 20);
     for (let i = 0; i < cfg.smallCount; i++) {
         setTimeout(() => {
@@ -1163,7 +1217,7 @@ function spawnSmallEnemy(index, cfg) {
 function spawnBoss() {
     G.bossActive = true;
     G.bossWarningActive = true;
-    G.bossWarningTimer = 120; // 2 detik
+    G.bossWarningTimer = 120;
     const cfg = getWaveConfig(G.wave);
     G.boss = {
         x: G.canvasW / 2,
@@ -1191,28 +1245,27 @@ function shootPlayerBullet() {
     G.bullets.push({
         x: p.x,
         y: p.y - p.h / 2,
-        w: 5,
-        h: 16,
+        w: 6,
+        h: 20,
         speed: 9,
         damage: 1,
         color: '#00f2ff',
     });
-    // Double shot upgrade after wave 3
     if (G.wave >= 3) {
         G.bullets.push({
-            x: p.x - 14,
-            y: p.y - p.h / 2 + 6,
-            w: 4,
-            h: 13,
+            x: p.x - 26,
+            y: p.y - p.h / 2 + 8,
+            w: 5,
+            h: 16,
             speed: 9,
             damage: 1,
             color: '#00ffaa',
         });
         G.bullets.push({
-            x: p.x + 14,
-            y: p.y - p.h / 2 + 6,
-            w: 4,
-            h: 13,
+            x: p.x + 26,
+            y: p.y - p.h / 2 + 8,
+            w: 5,
+            h: 16,
             speed: 9,
             damage: 1,
             color: '#00ffaa',
@@ -1224,11 +1277,9 @@ function shootPlayerBullet() {
 function checkCollisions() {
     const p = G.player;
 
-    // Player bullets vs enemies
     for (let i = G.bullets.length - 1; i >= 0; i--) {
         const b = G.bullets[i];
 
-        // vs small enemies
         for (let j = G.enemies.length - 1; j >= 0; j--) {
             const e = G.enemies[j];
             if (b.x + b.w/2 > e.x - e.w/2 && b.x - b.w/2 < e.x + e.w/2 &&
@@ -1255,7 +1306,6 @@ function checkCollisions() {
             }
         }
 
-        // vs boss
         if (G.boss && G.bossActive) {
             const boss = G.boss;
             if (b.x + b.w/2 > boss.x - boss.w/2 && b.x - b.w/2 < boss.x + boss.w/2 &&
@@ -1283,14 +1333,12 @@ function checkCollisions() {
         }
     }
 
-    // Enemy bullets vs player
     for (let i = G.enemyBullets.length - 1; i >= 0; i--) {
         const eb = G.enemyBullets[i];
         if (eb.x + eb.w/2 > p.x - p.w/2 && eb.x - eb.w/2 < p.x + p.w/2 &&
             eb.y + eb.h/2 > p.y - p.h/2 && eb.y - eb.h/2 < p.y + p.h/2) {
             G.enemyBullets.splice(i, 1);
             if (p.hitTimer <= 0 && p.shieldTimer <= 0) {
-                // Damage player
                 p.hitTimer = 90;
                 p.shieldTimer = p.shieldDuration;
                 G.lives--;
@@ -1307,7 +1355,6 @@ function checkCollisions() {
         }
     }
 
-    // Small enemies vs player (collision damage)
     for (let i = G.enemies.length - 1; i >= 0; i--) {
         const e = G.enemies[i];
         if (p.hitTimer <= 0 && p.shieldTimer <= 0 &&
@@ -1360,16 +1407,26 @@ function updateHUD() {
     document.getElementById('hud-wave').textContent = G.wave;
     document.getElementById('hud-enemies').textContent = G.bossActive ? 'BOSS' : G.smallEnemiesLeft;
 
-    // Lives hearts (5 hearts)
+    // Hearts: display max of maxLives (8 hearts) but use 5 initial visible
     const hearts = document.querySelectorAll('#lives-display .heart-icon');
     hearts.forEach((h, i) => {
         h.classList.toggle('lost', i >= G.lives);
     });
 
-    // Boss HP
     if (G.boss && G.bossActive) {
         document.getElementById('boss-hp-fill').style.width = Math.max(0, (G.boss.hp / G.boss.maxHp) * 100) + '%';
     }
+}
+
+// Add life popup animation
+function showLifePopup(worldX, worldY) {
+    const popup = document.createElement('div');
+    popup.className = 'life-popup';
+    popup.textContent = '+1 LIFE! ❤';
+    popup.style.left = worldX + 'px';
+    popup.style.top = worldY + 'px';
+    document.getElementById('game-container').appendChild(popup);
+    setTimeout(() => popup.remove(), 1300);
 }
 
 // ==================== MAIN GAME LOOP ====================
@@ -1392,47 +1449,39 @@ function gameLoop(timestamp) {
     const dt = Math.min((timestamp - lastTimestamp) / 16.67, 3);
     lastTimestamp = timestamp;
 
-    // Update stars
     G.stars.forEach(s => {
         s.y += s.speed * dt;
         if (s.y > G.canvasH) { s.y = 0; s.x = Math.random() * G.canvasW; }
     });
 
-    // Update DNA particles
     G.dnaParticles.forEach(d => {
         d.y += d.speed * dt;
         d.angle += d.rotSpeed;
         if (d.y > G.canvasH + 30) { d.y = -30; d.x = Math.random() * G.canvasW; }
     });
 
-    // Player timers
     if (G.player.hitTimer > 0) G.player.hitTimer -= dt;
     if (G.player.shieldTimer > 0) G.player.shieldTimer -= dt;
 
-    // Screen shake decay
     if (G.screenShake > 0) G.screenShake -= dt * 0.8;
 
-    // Player auto-fire
     G.fireTimer -= dt * 16.67;
     if (G.fireTimer <= 0) {
         shootPlayerBullet();
         G.fireTimer = G.fireInterval;
     }
 
-    // Update bullets
     for (let i = G.bullets.length - 1; i >= 0; i--) {
         G.bullets[i].y -= G.bullets[i].speed * dt;
         if (G.bullets[i].y < -20) G.bullets.splice(i, 1);
     }
 
-    // Update enemies
     for (let i = G.enemies.length - 1; i >= 0; i--) {
         const e = G.enemies[i];
         e.age += dt;
         e.phase += dt * 0.05;
         e.y += e.speed * dt;
 
-        // Horizontal movement pattern
         if (e.pattern === 1) {
             e.x = e.baseX + Math.sin(e.phase * 2) * 30;
         } else if (e.pattern === 2) {
@@ -1443,13 +1492,10 @@ function gameLoop(timestamp) {
             if (e.x > G.canvasW - 30) { e.x = G.canvasW - 30; e.driftX *= -1; }
         }
 
-        // Clamp X
         e.x = Math.max(e.w/2, Math.min(G.canvasW - e.w/2, e.x));
 
-        // Hit flash decay
         if (e.hitFlash > 0) e.hitFlash -= dt;
 
-        // Shooting
         e.shootTimer -= dt * 16.67 / 1000;
         if (e.shootTimer <= 0 && e.y > 0 && e.y < G.canvasH) {
             e.shootTimer = e.shootInterval;
@@ -1465,10 +1511,8 @@ function gameLoop(timestamp) {
             });
         }
 
-        // Remove if off-screen (bottom)
         if (e.y > G.canvasH + 50) {
             G.enemies.splice(i, 1);
-            // Don't damage player when enemy escapes, just decrement count
             if (G.smallEnemiesLeft > 0) G.smallEnemiesLeft--;
             if (G.smallEnemiesLeft <= 0 && !G.bossActive && !G.waveTransitionActive) {
                 G.waveTransitionActive = true;
@@ -1479,7 +1523,6 @@ function gameLoop(timestamp) {
         }
     }
 
-    // Update enemy bullets
     for (let i = G.enemyBullets.length - 1; i >= 0; i--) {
         const eb = G.enemyBullets[i];
         eb.x += eb.vx * dt;
@@ -1489,7 +1532,6 @@ function gameLoop(timestamp) {
         }
     }
 
-    // Update boss
     if (G.boss && G.bossActive) {
         const b = G.boss;
         b.phase += dt * 0.03;
@@ -1504,7 +1546,6 @@ function gameLoop(timestamp) {
             b.x = G.canvasW / 2 + Math.sin(b.phase * 0.8) * (G.canvasW * 0.22);
             b.y = G.canvasH * 0.15 + Math.cos(b.phase * 0.5) * 18;
 
-            // Boss shooting - slower and more predictable
             b.shootTimer -= dt * 16.67 / 1000;
             if (b.shootTimer <= 0) {
                 b.shootTimer = Math.max(0.9, 1.6 - G.wave * 0.06);
@@ -1524,7 +1565,6 @@ function gameLoop(timestamp) {
         }
     }
 
-    // Update particles
     for (let i = G.particles.length - 1; i >= 0; i--) {
         const p = G.particles[i];
         p.x += p.vx * dt;
@@ -1534,16 +1574,13 @@ function gameLoop(timestamp) {
         if (p.life <= 0) G.particles.splice(i, 1);
     }
 
-    // Collision detection
     checkCollisions();
 
-    // Boss warning timer
     if (G.bossWarningActive) {
         G.bossWarningTimer -= dt;
         if (G.bossWarningTimer <= 0) G.bossWarningActive = false;
     }
 
-    // Bg scroll
     G.bgOffset += 0.3 * dt;
 
     render();
@@ -1558,7 +1595,6 @@ function render() {
         ctx.translate((Math.random() - 0.5) * G.screenShake, (Math.random() - 0.5) * G.screenShake);
     }
 
-    // Background gradient
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, '#000510');
     grad.addColorStop(0.4, '#001030');
@@ -1566,10 +1602,8 @@ function render() {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    // DNA helix background decorations
     drawDnaBackground(w, h);
 
-    // Stars
     G.stars.forEach(s => {
         ctx.fillStyle = `rgba(200, 230, 255, ${s.brightness})`;
         ctx.beginPath();
@@ -1577,7 +1611,6 @@ function render() {
         ctx.fill();
     });
 
-    // DNA particles
     G.dnaParticles.forEach(d => {
         ctx.save();
         ctx.translate(d.x, d.y);
@@ -1593,7 +1626,6 @@ function render() {
         ctx.restore();
     });
 
-    // Grid lines
     ctx.strokeStyle = 'rgba(0, 100, 150, 0.08)';
     ctx.lineWidth = 1;
     for (let i = 0; i < w; i += 60) {
@@ -1603,16 +1635,12 @@ function render() {
         ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
     }
 
-    // Laboratory building at top
     drawLabBuilding(w, h);
 
-    // Enemies
     G.enemies.forEach(e => drawEnemy(e));
 
-    // Boss
     if (G.boss && G.bossActive) drawBoss(G.boss);
 
-    // Enemy bullets
     G.enemyBullets.forEach(eb => {
         ctx.save();
         ctx.shadowColor = eb.color;
@@ -1624,7 +1652,6 @@ function render() {
         ctx.restore();
     });
 
-    // Player bullets
     G.bullets.forEach(b => {
         ctx.save();
         ctx.shadowColor = b.color;
@@ -1641,10 +1668,8 @@ function render() {
         ctx.restore();
     });
 
-    // Player ship (with shield effect)
     drawPlayer();
 
-    // Particles
     G.particles.forEach(p => {
         ctx.save();
         ctx.globalAlpha = Math.max(0, p.life);
@@ -1657,7 +1682,6 @@ function render() {
         ctx.restore();
     });
 
-    // Boss warning text
     if (G.bossWarningActive) {
         ctx.save();
         ctx.textAlign = 'center';
@@ -1669,7 +1693,6 @@ function render() {
         ctx.restore();
     }
 
-    // Wave indicator
     if (G.state === 'playing' && G.waveStartDelay < 120) {
         G.waveStartDelay += 1;
         const alpha = Math.max(0, 1 - G.waveStartDelay / 120);
@@ -1734,21 +1757,19 @@ function drawPlayer() {
     const p = G.player;
     ctx.save();
 
-    // Shield effect (transparent blue circle)
     if (p.shieldTimer > 0) {
-        const shieldRadius = p.w * 0.9;
+        const shieldRadius = p.w * 0.75;
         const pulse = 1 + Math.sin(Date.now() * 0.01) * 0.1;
         ctx.save();
         ctx.globalAlpha = 0.25 + 0.15 * Math.sin(Date.now() * 0.02);
         ctx.strokeStyle = '#00f2ff';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 4;
         ctx.shadowColor = '#00f2ff';
-        ctx.shadowBlur = 20;
+        ctx.shadowBlur = 25;
         ctx.beginPath();
         ctx.arc(p.x, p.y, shieldRadius * pulse, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Inner shield glow
         ctx.globalAlpha = 0.1;
         const shieldGrad = ctx.createRadialGradient(p.x, p.y, shieldRadius * 0.3, p.x, p.y, shieldRadius * pulse);
         shieldGrad.addColorStop(0, 'rgba(0, 242, 255, 0)');
@@ -1761,49 +1782,48 @@ function drawPlayer() {
         ctx.restore();
     }
 
-    // Blink when invincible (hitTimer)
     if (p.hitTimer > 0 && Math.floor(p.hitTimer / 4) % 2 === 0) {
         ctx.globalAlpha = 0.4;
     }
 
     ctx.translate(p.x, p.y);
 
-    // Engine glow
+    // Engine glow (bigger for bigger ship)
     ctx.shadowColor = '#ff6600';
-    ctx.shadowBlur = 25;
+    ctx.shadowBlur = 35;
     ctx.fillStyle = '#ff6600';
     ctx.beginPath();
-    ctx.ellipse(0, p.h/2 + 6, 8, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, p.h/2 + 8, 12, 20, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Ship body - larger and more detailed
+    // Ship body - much larger
     ctx.shadowColor = p.color;
-    ctx.shadowBlur = 22;
+    ctx.shadowBlur = 30;
     ctx.fillStyle = p.color;
 
-    // Main hull
+    // Main hull - enlarged 2.5x
     ctx.beginPath();
     ctx.moveTo(0, -p.h/2);
-    ctx.lineTo(p.w/2 + 6, p.h/2 - 8);
-    ctx.lineTo(p.w/2 - 4, p.h/2 + 2);
-    ctx.lineTo(0, p.h/2 - 4);
-    ctx.lineTo(-p.w/2 + 4, p.h/2 + 2);
-    ctx.lineTo(-p.w/2 - 6, p.h/2 - 8);
+    ctx.lineTo(p.w/2 + 10, p.h/2 - 15);
+    ctx.lineTo(p.w/2 - 8, p.h/2 + 5);
+    ctx.lineTo(0, p.h/2 - 8);
+    ctx.lineTo(-p.w/2 + 8, p.h/2 + 5);
+    ctx.lineTo(-p.w/2 - 10, p.h/2 - 15);
     ctx.closePath();
     ctx.fill();
 
-    // Cockpit
-    ctx.shadowBlur = 12;
+    // Cockpit - scaled up
+    ctx.shadowBlur = 18;
     ctx.fillStyle = '#88ddff';
     ctx.beginPath();
-    ctx.ellipse(0, -p.h/4, 7, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -p.h/4, 14, 22, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Cockpit highlight
     ctx.fillStyle = '#ffffff';
     ctx.globalAlpha = 0.6;
     ctx.beginPath();
-    ctx.ellipse(-2, -p.h/4 - 2, 3, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(-4, -p.h/4 - 4, 5, 11, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Wing accents
@@ -1811,26 +1831,36 @@ function drawPlayer() {
     ctx.fillStyle = '#ffffff';
     ctx.globalAlpha = 0.5;
     ctx.beginPath();
-    ctx.moveTo(-p.w/2 + 8, p.h/2 - 14);
-    ctx.lineTo(-p.w/2 - 6, p.h/2 - 8);
-    ctx.lineTo(-p.w/2 + 4, p.h/2 - 6);
+    ctx.moveTo(-p.w/2 + 14, p.h/2 - 26);
+    ctx.lineTo(-p.w/2 - 10, p.h/2 - 15);
+    ctx.lineTo(-p.w/2 + 8, p.h/2 - 10);
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(p.w/2 - 8, p.h/2 - 14);
-    ctx.lineTo(p.w/2 + 6, p.h/2 - 8);
-    ctx.lineTo(p.w/2 - 4, p.h/2 - 6);
+    ctx.moveTo(p.w/2 - 14, p.h/2 - 26);
+    ctx.lineTo(p.w/2 + 10, p.h/2 - 15);
+    ctx.lineTo(p.w/2 - 8, p.h/2 - 10);
     ctx.fill();
 
-    // Engine flames
-    ctx.globalAlpha = 0.8;
+    // Engine flames (bigger)
+    ctx.globalAlpha = 0.85;
     ctx.fillStyle = '#ffaa00';
     ctx.shadowColor = '#ff6600';
-    ctx.shadowBlur = 20;
+    ctx.shadowBlur = 30;
     ctx.beginPath();
-    ctx.ellipse(-10, p.h/2 + 4, 4, 8, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(-20, p.h/2 + 6, 7, 14, 0.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(10, p.h/2 + 4, 4, 8, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(20, p.h/2 + 6, 7, 14, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Side thrusters
+    ctx.fillStyle = '#ffdd44';
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    ctx.ellipse(-8, p.h/2 + 10, 4, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(8, p.h/2 + 10, 4, 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -1843,7 +1873,6 @@ function drawEnemy(e) {
     ctx.shadowColor = e.color;
     ctx.shadowBlur = e.hitFlash > 0 ? 25 : 12;
 
-    // Spikes
     ctx.strokeStyle = e.color;
     ctx.lineWidth = 2;
     for (let i = 0; i < 8; i++) {
@@ -1860,19 +1889,16 @@ function drawEnemy(e) {
         ctx.fill();
     }
 
-    // Main body
     ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
     ctx.beginPath();
     ctx.arc(0, 0, e.w/2 * 0.7, 0, Math.PI * 2);
     ctx.fill();
 
-    // Inner dark core
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath();
     ctx.arc(0, 0, e.w/2 * 0.35, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glow center
     ctx.fillStyle = '#ffffff';
     ctx.globalAlpha = 0.6;
     ctx.beginPath();
@@ -1881,7 +1907,6 @@ function drawEnemy(e) {
 
     ctx.restore();
 
-    // HP bar
     if (e.hp < e.maxHp) {
         const barW = e.w;
         const barH = 3;
@@ -1902,7 +1927,6 @@ function drawBoss(b) {
     ctx.shadowColor = b.hitFlash > 0 ? '#ffffff' : '#ff00ff';
     ctx.shadowBlur = b.hitFlash > 0 ? 40 : 25;
 
-    // Large virus spikes
     ctx.strokeStyle = '#ff3366';
     ctx.lineWidth = 3;
     for (let i = 0; i < 12; i++) {
@@ -1919,7 +1943,6 @@ function drawBoss(b) {
         ctx.fill();
     }
 
-    // Main body
     const bodyGrad = ctx.createRadialGradient(0, 0, 5, 0, 0, b.w/2);
     bodyGrad.addColorStop(0, b.hitFlash > 0 ? '#ffffff' : '#ff0066');
     bodyGrad.addColorStop(0.6, b.hitFlash > 0 ? '#ffaaaa' : '#aa0066');
@@ -1929,7 +1952,6 @@ function drawBoss(b) {
     ctx.arc(0, 0, b.w/2 * 0.7, 0, Math.PI * 2);
     ctx.fill();
 
-    // Core
     ctx.shadowColor = '#ff0000';
     ctx.shadowBlur = 30;
     ctx.fillStyle = '#ff0000';
@@ -1937,7 +1959,6 @@ function drawBoss(b) {
     ctx.arc(0, 0, b.w/2 * 0.3, 0, Math.PI * 2);
     ctx.fill();
 
-    // Inner core white
     ctx.fillStyle = '#ffffff';
     ctx.shadowBlur = 15;
     ctx.beginPath();
@@ -1947,7 +1968,6 @@ function drawBoss(b) {
     ctx.restore();
 }
 
-// Polyfill for roundRect
 if (!CanvasRenderingContext2D.prototype.roundRect) {
     CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
         if (w < 2 * r) r = w / 2;
@@ -2034,13 +2054,42 @@ function answerQuiz(selected) {
     if (isCorrect) {
         G.correctAnswers++;
         G.score += 100;
-        fb.className = 'feedback correct show';
-        fb.innerHTML = '<strong>✅ JAWABAN BENAR!</strong><br>' + q.explanation;
+
+        // ==== LIFE REWARD SYSTEM ====
+        let lifeGained = false;
+        if (G.lives < G.maxLives) {
+            G.lives++;
+            lifeGained = true;
+            playSound('life');
+            updateHUD();
+
+            // Animate the newly added heart
+            const hearts = document.querySelectorAll('#lives-display .heart-icon');
+            if (hearts[G.lives - 1]) {
+                hearts[G.lives - 1].classList.add('gaining');
+                setTimeout(() => hearts[G.lives - 1].classList.remove('gaining'), 900);
+            }
+
+            // Popup near player position in screen coords
+            const px = G.player ? G.player.x : G.canvasW / 2;
+            const py = G.player ? G.player.y : G.canvasH / 2;
+            showLifePopup(px, py - 60);
+
+            fb.className = 'feedback correct show';
+            fb.innerHTML = '<strong>✅ CORRECT ANSWER!</strong><br>' + q.explanation +
+                '<div class="reward-badge">❤ +1 LIFE! ❤ (Nyawa: ' + G.lives + '/8)</div>';
+        } else {
+            // Already at max lives
+            fb.className = 'feedback correct show';
+            fb.innerHTML = '<strong>✅ CORRECT ANSWER!</strong><br>' + q.explanation +
+                '<div class="reward-badge" style="background:linear-gradient(135deg,#00aa66,#00ffaa);">❤ NYAWA PENUH (8/8) ❤</div>';
+        }
         playSound('correct');
     } else {
         G.wrongAnswers++;
         fb.className = 'feedback wrong show';
-        fb.innerHTML = '<strong>❌ JAWABAN BELUM TEPAT!</strong><br>Jawaban yang benar: <strong>' + q.options[q.correct] + '</strong><br>' + q.explanation;
+        fb.innerHTML = '<strong>❌ JAWABAN BELUM TEPAT!</strong><br>Jawaban yang benar: <strong>' + q.options[q.correct] + '</strong><br>' + q.explanation +
+            '<div class="reward-badge" style="background:linear-gradient(135deg,#666,#888);">Nyawa tidak bertambah</div>';
         playSound('wrong');
     }
 
@@ -2113,7 +2162,6 @@ function gameOver(reason) {
         </div>
     `;
 
-    // Show retry wave button only if there was a wave in progress
     const retryBtn = document.getElementById('btn-retry-wave');
     if (G.wave > 1 || G.lastCompletedWave > 0) {
         retryBtn.style.display = 'block';
@@ -2182,7 +2230,7 @@ function resetGame() {
     G.state = 'playing';
     G.wave = 1;
     G.score = 0;
-    G.lives = G.maxLives;
+    G.lives = G.initialLives; // Start with 5 lives
     G.enemiesDestroyed = 0;
     G.bossesDefeated = 0;
     G.correctAnswers = 0;
@@ -2201,8 +2249,9 @@ function resetGame() {
     G.fireTimer = 0;
     G.player.hitTimer = 0;
     G.player.shieldTimer = 0;
+    // Player starts near bottom center, accounting for larger size
     G.player.x = G.canvasW / 2;
-    G.player.y = G.canvasH - 100;
+    G.player.y = G.canvasH - G.player.h / 2 - 20;
     G.startTime = Date.now();
     G.lastCompletedWave = 0;
     G.currentWaveForRetry = 1;
@@ -2221,7 +2270,7 @@ function resetGame() {
 function retryLastWave() {
     document.getElementById('game-over').classList.remove('active');
     G.state = 'playing';
-    G.lives = G.maxLives;
+    G.lives = G.initialLives;
     G.player.hitTimer = 0;
     G.player.shieldTimer = 0;
     G.bullets = [];
@@ -2235,11 +2284,10 @@ function retryLastWave() {
     G.screenShake = 0;
     G.fireTimer = 0;
     G.player.x = G.canvasW / 2;
-    G.player.y = G.canvasH - 100;
+    G.player.y = G.canvasH - G.player.h / 2 - 20;
 
     if (G.waveTransitionTimer) clearTimeout(G.waveTransitionTimer);
 
-    // Restart the same wave (or last completed wave + 1 if boss was defeated)
     const retryWave = G.lastCompletedWave > 0 ? G.lastCompletedWave + 1 : G.currentWaveForRetry;
     startWave(retryWave);
     updateHUD();
@@ -2252,8 +2300,9 @@ function setupInput() {
 
     function movePlayerTo(clientX, clientY) {
         if (G.state !== 'playing') return;
-        G.player.x = Math.max(G.player.w/2, Math.min(G.canvasW - G.player.w/2, clientX));
-        G.player.y = Math.max(G.player.h/2 + 60, Math.min(G.canvasH - G.player.h/2 - 10, clientY));
+        // Player is much larger; clamp based on visual size
+        G.player.x = Math.max(G.player.w/2 + 4, Math.min(G.canvasW - G.player.w/2 - 4, clientX));
+        G.player.y = Math.max(G.player.h/2 + 60, Math.min(G.canvasH - G.player.h/2 - 8, clientY));
     }
 
     canvasEl.addEventListener('touchstart', (e) => {
@@ -2306,14 +2355,14 @@ function setupInput() {
             if (G.state === 'playing') togglePause();
             else if (G.state === 'paused') togglePause();
         }
-        const speed = 9;
+        const speed = 10;
         if (G.state === 'playing') {
             if (e.key === 'ArrowLeft' || e.key === 'a') G.player.x -= speed;
             if (e.key === 'ArrowRight' || e.key === 'd') G.player.x += speed;
             if (e.key === 'ArrowUp' || e.key === 'w') G.player.y -= speed;
             if (e.key === 'ArrowDown' || e.key === 's') G.player.y += speed;
-            G.player.x = Math.max(G.player.w/2, Math.min(G.canvasW - G.player.w/2, G.player.x));
-            G.player.y = Math.max(G.player.h/2 + 60, Math.min(G.canvasH - G.player.h/2 - 10, G.player.y));
+            G.player.x = Math.max(G.player.w/2 + 4, Math.min(G.canvasW - G.player.w/2 - 4, G.player.x));
+            G.player.y = Math.max(G.player.h/2 + 60, Math.min(G.canvasH - G.player.h/2 - 8, G.player.y));
         }
     });
 
@@ -2415,7 +2464,7 @@ function init() {
     setupUI();
     shuffleQuiz();
     G.player.x = G.canvasW / 2;
-    G.player.y = G.canvasH - 100;
+    G.player.y = G.canvasH - G.player.h / 2 - 20;
     lastTimestamp = performance.now();
     animFrameId = requestAnimationFrame(gameLoop);
 }
