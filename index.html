@@ -3,8 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>GEN DEFENDER: Genetic Laboratory Under Attack</title>
+    <title>GEN DEFENDER: The Genetic Battle</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
         * {
             margin: 0;
             padding: 0;
@@ -13,17 +15,19 @@
             user-select: none;
             -webkit-user-select: none;
         }
+
         html, body {
             width: 100%;
             height: 100%;
             overflow: hidden;
             background: #000;
-            font-family: 'Orbitron', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: white;
+            font-family: 'Rajdhani', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #e0f0ff;
             position: fixed;
             top: 0;
             left: 0;
         }
+
         #game-container {
             position: fixed;
             top: 0;
@@ -32,12 +36,51 @@
             height: 100dvh;
             overflow: hidden;
         }
+
         canvas {
             display: block;
             width: 100% !important;
             height: 100% !important;
             touch-action: none;
         }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 10px #0cf, 0 0 20px #0cf; }
+            50% { box-shadow: 0 0 20px #0cf, 0 0 40px #0cf; }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes scanline {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+
+        .animate-fadeIn { animation: fadeIn 0.4s ease forwards; }
+        .animate-slideUp { animation: slideUp 0.5s ease forwards; }
 
         /* ===== HUD ===== */
         #hud {
@@ -51,187 +94,121 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 6px;
-            padding-top: max(6px, env(safe-area-inset-top));
-            padding-left: max(6px, env(safe-area-inset-left));
-            padding-right: max(6px, env(safe-area-inset-right));
-            padding-bottom: max(6px, env(safe-area-inset-bottom));
+            padding: 8px;
+            padding-top: max(8px, env(safe-area-inset-top));
+            padding-left: max(8px, env(safe-area-inset-left));
+            padding-right: max(8px, env(safe-area-inset-right));
+            padding-bottom: max(8px, env(safe-area-inset-bottom));
         }
-        .top-hud {
+
+        .hud-top {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            gap: 6px;
-            flex-wrap: nowrap;
+            gap: 8px;
         }
+
         .hud-panel {
             background: rgba(0, 15, 35, 0.82);
-            border: 1px solid #0cf;
-            border-radius: 6px;
-            padding: 4px 8px;
-            backdrop-filter: blur(4px);
-            box-shadow: 0 0 10px rgba(0, 200, 255, 0.3);
-            font-size: clamp(8px, 1.6vmin, 13px);
-            line-height: 1.35;
+            border: 1px solid rgba(0, 204, 255, 0.5);
+            border-radius: 8px;
+            padding: 6px 10px;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 0 15px rgba(0, 200, 255, 0.2);
+            font-size: clamp(9px, 1.8vmin, 14px);
+            line-height: 1.4;
             flex-shrink: 1;
             min-width: 0;
         }
-        .hud-panel span {
-            color: #aaffff;
-            font-weight: bold;
-        }
-        .hud-panel .label {
-            color: #7cc;
-            font-size: 0.85em;
-        }
-        .bottom-hud {
+
+        .hud-panel .label { color: #7cc; font-size: 0.85em; letter-spacing: 1px; }
+        .hud-panel .value { color: #aaffff; font-weight: 700; }
+
+        .hud-bottom {
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
-            pointer-events: none;
             gap: 8px;
         }
-        .hp-bars {
+
+        .lives-display {
             display: flex;
-            flex-direction: column;
-            gap: 3px;
-            width: clamp(100px, 30vw, 220px);
+            gap: 4px;
+            align-items: center;
         }
+
+        .heart-icon {
+            font-size: clamp(16px, 3.5vmin, 28px);
+            color: #ff3366;
+            text-shadow: 0 0 10px #ff3366;
+            transition: 0.3s;
+        }
+        .heart-icon.lost {
+            color: #333;
+            text-shadow: none;
+            opacity: 0.4;
+        }
+
+        .boss-hp-container {
+            position: absolute;
+            top: clamp(60px, 11vmin, 95px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: clamp(200px, 65vw, 550px);
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #ff3366;
+            border-radius: 12px;
+            padding: 6px 10px;
+            box-shadow: 0 0 25px #ff3366;
+            display: none;
+            z-index: 12;
+            animation: fadeIn 0.5s ease;
+        }
+        .boss-hp-container.active { display: block; }
+
+        .boss-label {
+            color: #ff99aa;
+            font-weight: 700;
+            letter-spacing: 3px;
+            margin-bottom: 4px;
+            font-size: clamp(10px, 2vmin, 16px);
+            text-align: center;
+            text-shadow: 0 0 10px #ff3366;
+            animation: blink 1s infinite;
+        }
+
         .bar-container {
             width: 100%;
-            height: clamp(10px, 2.2vmin, 18px);
+            height: clamp(12px, 2.5vmin, 20px);
             background: #111;
-            border: 1px solid #0cf;
             border-radius: 10px;
             overflow: hidden;
-            box-shadow: 0 0 8px #0cf;
             position: relative;
         }
+
         .bar-fill {
             height: 100%;
             width: 100%;
-            transition: width 0.15s;
-        }
-        .player-hp-fill { background: linear-gradient(90deg, #00f2ff, #00ffaa); }
-        .lab-hp-fill { background: linear-gradient(90deg, #ffaa00, #ffdd00); }
-        .bar-label {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: clamp(6px, 1.3vmin, 10px);
-            font-weight: bold;
-            color: #fff;
-            text-shadow: 0 0 3px #000, 0 0 3px #000;
-            pointer-events: none;
-            white-space: nowrap;
-        }
-        .boss-hp-container {
-            position: absolute;
-            top: clamp(50px, 9vmin, 80px);
-            left: 50%;
-            transform: translateX(-50%);
-            width: clamp(180px, 60vw, 500px);
-            background: rgba(0, 0, 0, 0.7);
-            border: 2px solid #ff3366;
+            transition: width 0.2s;
             border-radius: 10px;
-            padding: 4px 8px;
-            box-shadow: 0 0 20px #ff3366;
-            display: none;
-            z-index: 12;
         }
         .boss-hp-fill {
-            background: linear-gradient(90deg, #ff3366, #ff6600);
-            height: clamp(10px, 2vmin, 16px);
-            border-radius: 6px;
-            transition: width 0.15s;
-        }
-        .boss-label {
-            color: #ff99aa;
-            font-weight: bold;
-            letter-spacing: 2px;
-            margin-bottom: 3px;
-            font-size: clamp(9px, 1.8vmin, 14px);
-            text-align: center;
-            text-shadow: 0 0 8px #ff3366;
+            background: linear-gradient(90deg, #ff3366, #ff6600, #ffcc00);
+            box-shadow: 0 0 15px #ff3366;
         }
 
-        /* ===== CONTROLS ===== */
-        #controls {
+        /* ===== TOUCH CONTROLS ===== */
+        .touch-indicator {
             position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 20;
-        }
-        .joystick-area {
-            position: absolute;
-            left: max(12px, env(safe-area-inset-left));
-            bottom: max(16px, env(safe-area-inset-bottom));
-            width: clamp(85px, 18vmin, 130px);
-            height: clamp(85px, 18vmin, 130px);
-            border-radius: 50%;
-            background: rgba(0, 200, 255, 0.12);
-            border: 2px solid rgba(0, 204, 255, 0.6);
-            pointer-events: auto;
-            touch-action: none;
-            box-shadow: 0 0 15px rgba(0, 200, 255, 0.25);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .joystick-knob {
-            width: 45%;
-            height: 45%;
-            border-radius: 50%;
-            background: radial-gradient(circle, #00f2ff, #0066aa);
-            box-shadow: 0 0 15px #00f2ff;
-            pointer-events: none;
-            transition: transform 0.05s;
-        }
-        .fire-btn {
-            position: absolute;
-            right: max(14px, env(safe-area-inset-right));
             bottom: max(20px, env(safe-area-inset-bottom));
-            width: clamp(70px, 14vmin, 100px);
-            height: clamp(70px, 14vmin, 100px);
-            border-radius: 50%;
-            background: radial-gradient(circle, #ff6600, #aa2200);
-            border: 3px solid #ffaa00;
-            color: white;
-            font-weight: bold;
-            font-size: clamp(10px, 2vmin, 16px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 0 22px #ff6600;
-            pointer-events: auto;
-            touch-action: none;
-            cursor: pointer;
-            letter-spacing: 1px;
-        }
-        .fire-btn:active {
-            background: radial-gradient(circle, #ffaa00, #ff4400);
-            transform: scale(0.94);
-        }
-        #pause-btn {
-            position: absolute;
-            top: max(6px, env(safe-area-inset-top));
-            right: max(6px, env(safe-area-inset-right));
-            pointer-events: auto;
-            z-index: 25;
-            background: rgba(0, 30, 60, 0.85);
-            border: 1px solid #0cf;
-            color: #aaffff;
-            border-radius: 8px;
-            padding: 6px 12px;
-            font-size: clamp(9px, 1.8vmin, 14px);
-            font-weight: bold;
-            cursor: pointer;
-            box-shadow: 0 0 10px #0cf;
-            letter-spacing: 1px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(0, 204, 255, 0.6);
+            font-size: clamp(10px, 1.8vmin, 14px);
+            text-align: center;
+            pointer-events: none;
+            animation: blink 2s infinite;
+            display: none;
         }
 
         /* ===== MODALS ===== */
@@ -244,318 +221,535 @@
             display: none;
             justify-content: center;
             align-items: center;
-            background: rgba(0, 0, 0, 0.88);
+            background: rgba(0, 5, 15, 0.92);
             z-index: 100;
             padding: 12px;
-            backdrop-filter: blur(6px);
+            backdrop-filter: blur(8px);
             overflow-y: auto;
         }
         .modal.active {
             display: flex;
+            animation: fadeIn 0.35s ease;
         }
+
         .modal-content {
-            background: rgba(0, 18, 38, 0.97);
+            background: linear-gradient(145deg, rgba(0, 20, 45, 0.98), rgba(0, 10, 25, 0.98));
             border: 2px solid #0cf;
-            border-radius: 16px;
-            padding: clamp(14px, 3vmin, 26px);
-            max-width: min(700px, 95vw);
+            border-radius: 20px;
+            padding: clamp(16px, 4vmin, 32px);
+            max-width: min(720px, 95vw);
             width: 100%;
-            box-shadow: 0 0 35px #0cf;
+            box-shadow: 0 0 50px rgba(0, 204, 255, 0.3), inset 0 0 30px rgba(0, 204, 255, 0.05);
             color: #e0f0ff;
             max-height: 92dvh;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
+            position: relative;
         }
+
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #0cf, transparent);
+        }
+
         .modal h2 {
             color: #00f2ff;
             text-align: center;
-            margin-bottom: 12px;
-            text-shadow: 0 0 12px #0cf;
-            font-size: clamp(16px, 3.5vmin, 26px);
+            margin-bottom: 16px;
+            text-shadow: 0 0 20px #0cf;
+            font-size: clamp(18px, 4vmin, 30px);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            letter-spacing: 2px;
         }
+
         .modal p {
-            line-height: 1.55;
-            font-size: clamp(11px, 2vmin, 15px);
-            margin-bottom: 8px;
+            line-height: 1.6;
+            font-size: clamp(12px, 2.2vmin, 16px);
+            margin-bottom: 10px;
         }
+
         .btn {
-            background: linear-gradient(135deg, #0066aa, #00aaff);
-            border: none;
+            background: linear-gradient(135deg, #004488, #0077cc, #00aaff);
+            border: 1px solid rgba(0, 204, 255, 0.6);
             color: white;
-            padding: clamp(8px, 1.8vmin, 13px) clamp(14px, 3vmin, 26px);
-            border-radius: 24px;
-            font-weight: bold;
+            padding: clamp(10px, 2vmin, 15px) clamp(18px, 4vmin, 32px);
+            border-radius: 30px;
+            font-weight: 700;
             cursor: pointer;
-            font-size: clamp(11px, 2.2vmin, 16px);
-            margin: 4px;
-            transition: 0.15s;
-            box-shadow: 0 0 12px #00aaff;
-            letter-spacing: 1px;
-            font-family: inherit;
+            font-size: clamp(12px, 2.4vmin, 17px);
+            margin: 5px;
+            transition: all 0.25s ease;
+            box-shadow: 0 0 15px rgba(0, 170, 255, 0.4);
+            letter-spacing: 1.5px;
+            font-family: 'Orbitron', sans-serif;
             touch-action: manipulation;
+            position: relative;
+            overflow: hidden;
         }
-        .btn:active { transform: scale(0.97); }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -60%;
+            width: 40%;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.15);
+            transform: rotate(25deg);
+            transition: 0.5s;
+        }
+
+        .btn:hover::after {
+            left: 120%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 25px rgba(0, 200, 255, 0.7);
+            border-color: #00f2ff;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
         .btn-secondary {
-            background: linear-gradient(135deg, #333, #555);
-            box-shadow: 0 0 8px #777;
+            background: linear-gradient(135deg, #222, #444);
+            box-shadow: 0 0 10px rgba(150, 150, 150, 0.3);
+            border-color: rgba(150, 150, 150, 0.5);
         }
+        .btn-secondary:hover {
+            box-shadow: 0 0 20px rgba(200, 200, 200, 0.5);
+            border-color: #aaa;
+        }
+
         .btn-danger {
-            background: linear-gradient(135deg, #aa2222, #ff4444);
-            box-shadow: 0 0 12px #ff4444;
+            background: linear-gradient(135deg, #881111, #cc2222, #ff4444);
+            box-shadow: 0 0 15px rgba(255, 50, 50, 0.4);
+            border-color: rgba(255, 100, 100, 0.6);
         }
-        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-danger:hover {
+            box-shadow: 0 0 25px rgba(255, 50, 50, 0.8);
+            border-color: #ff6666;
+        }
 
-        .quiz-option {
-            display: block;
-            width: 100%;
-            padding: clamp(8px, 2vmin, 14px);
-            margin: 6px 0;
-            background: rgba(0, 50, 80, 0.85);
-            border: 1px solid #0cf;
-            border-radius: 10px;
-            color: white;
-            text-align: left;
-            font-size: clamp(11px, 2.1vmin, 16px);
-            cursor: pointer;
-            transition: 0.15s;
-            font-family: inherit;
+        .btn-start {
+            background: linear-gradient(135deg, #00aa66, #00cc88, #00ffaa);
+            box-shadow: 0 0 25px rgba(0, 255, 170, 0.5);
+            border-color: rgba(0, 255, 170, 0.8);
+            font-size: clamp(16px, 3.2vmin, 22px);
+            padding: clamp(12px, 2.5vmin, 18px) clamp(24px, 5vmin, 40px);
+            animation: pulseGlow 2s infinite;
         }
-        .quiz-option:active { background: rgba(0, 100, 150, 0.9); }
-        .quiz-option.correct {
-            background: rgba(0, 130, 0, 0.95);
-            border-color: #00ff00;
-            box-shadow: 0 0 15px #00ff00;
+        .btn-start:hover {
+            box-shadow: 0 0 40px rgba(0, 255, 170, 0.9);
         }
-        .quiz-option.wrong {
-            background: rgba(130, 0, 0, 0.95);
-            border-color: #ff0000;
-            box-shadow: 0 0 15px #ff0000;
-        }
-        .quiz-option:disabled { cursor: not-allowed; }
 
-        .feedback {
-            margin-top: 10px;
-            padding: 10px;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: clamp(11px, 2vmin, 15px);
-            line-height: 1.5;
-        }
-        .feedback.correct {
-            background: rgba(0, 80, 0, 0.6);
-            border-left: 4px solid #00ff00;
-        }
-        .feedback.wrong {
-            background: rgba(80, 0, 0, 0.6);
-            border-left: 4px solid #ff0000;
-        }
         .menu-buttons {
             display: flex;
             flex-direction: column;
-            gap: 6px;
-            margin-top: 12px;
+            gap: 8px;
+            margin-top: 16px;
         }
         .menu-buttons .btn { width: 100%; margin: 0; }
 
-        .title-gen {
-            font-size: clamp(26px, 7vmin, 52px);
+        /* ===== QUIZ ===== */
+        .quiz-option {
+            display: block;
+            width: 100%;
+            padding: clamp(10px, 2.2vmin, 16px);
+            margin: 8px 0;
+            background: rgba(0, 40, 70, 0.9);
+            border: 1px solid rgba(0, 204, 255, 0.5);
+            border-radius: 12px;
+            color: #e0f0ff;
+            text-align: left;
+            font-size: clamp(12px, 2.3vmin, 17px);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .quiz-option:hover {
+            background: rgba(0, 80, 130, 0.9);
+            border-color: #00f2ff;
+            transform: translateX(4px);
+        }
+
+        .quiz-option.correct {
+            background: rgba(0, 130, 0, 0.9);
+            border-color: #00ff00;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            animation: pulseGlow 0.5s;
+        }
+
+        .quiz-option.wrong {
+            background: rgba(130, 0, 0, 0.9);
+            border-color: #ff0000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+
+        .quiz-option:disabled {
+            cursor: not-allowed;
+            opacity: 0.85;
+        }
+
+        .feedback {
+            margin-top: 12px;
+            padding: 14px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: clamp(12px, 2.2vmin, 16px);
+            line-height: 1.6;
+            display: none;
+        }
+
+        .feedback.show { display: block; animation: slideUp 0.3s ease; }
+
+        .feedback.correct {
+            background: rgba(0, 80, 0, 0.5);
+            border-left: 5px solid #00ff00;
+            color: #aaffaa;
+        }
+
+        .feedback.wrong {
+            background: rgba(80, 0, 0, 0.5);
+            border-left: 5px solid #ff0000;
+            color: #ffaaaa;
+        }
+
+        .quiz-progress {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .quiz-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(0, 204, 255, 0.3);
+            transition: 0.3s;
+        }
+        .quiz-dot.done { background: #00ffaa; box-shadow: 0 0 8px #00ffaa; }
+        .quiz-dot.current { background: #00f2ff; box-shadow: 0 0 10px #00f2ff; animation: blink 1s infinite; }
+
+        /* ===== START SCREEN ===== */
+        .start-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(28px, 8vmin, 60px);
             font-weight: 900;
-            background: linear-gradient(135deg, #00f2ff, #00ffaa, #ff00ff);
+            background: linear-gradient(135deg, #00f2ff, #00ffaa, #aa00ff);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
             text-align: center;
             margin: 0;
-            text-shadow: 0 0 30px #00f2ff;
-            letter-spacing: clamp(2px, 1vmin, 5px);
+            letter-spacing: clamp(2px, 1.5vmin, 8px);
+            text-shadow: 0 0 40px rgba(0, 200, 255, 0.5);
+            animation: float 3s ease-in-out infinite;
         }
-        .subtitle {
+
+        .start-subtitle {
             text-align: center;
-            font-size: clamp(10px, 2.2vmin, 16px);
-            color: #aaffff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(12px, 2.8vmin, 20px);
+            color: #00ffaa;
+            letter-spacing: 4px;
+            margin-bottom: 8px;
+            text-shadow: 0 0 15px rgba(0, 255, 170, 0.5);
+        }
+
+        .start-tagline {
+            text-align: center;
+            font-size: clamp(10px, 1.8vmin, 14px);
+            color: #7cc;
             letter-spacing: 2px;
-            margin-bottom: 18px;
+            margin-top: 20px;
         }
-        .ship-select {
+
+        .ship-preview-container {
             display: flex;
-            gap: 10px;
             justify-content: center;
-            margin: 14px 0;
-            flex-wrap: wrap;
-        }
-        .ship-option {
-            width: clamp(64px, 14vmin, 90px);
-            height: clamp(64px, 14vmin, 90px);
-            border-radius: 12px;
-            border: 3px solid #0cf;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            background: rgba(0,0,0,0.55);
-            transition: 0.15s;
-            font-size: clamp(8px, 1.6vmin, 12px);
-            color: #aaffff;
+            margin: 20px 0;
+            position: relative;
         }
-        .ship-option.selected {
-            border-color: #00ffaa;
-            box-shadow: 0 0 20px #00ffaa;
-            transform: scale(1.08);
+
+        .ship-svg {
+            filter: drop-shadow(0 0 20px rgba(0, 200, 255, 0.8));
+            animation: float 2.5s ease-in-out infinite;
         }
-        .ship-preview {
-            font-size: clamp(22px, 5vmin, 34px);
-            line-height: 1;
-            margin-bottom: 2px;
+
+        .virus-decoration {
+            position: absolute;
+            opacity: 0.6;
+            animation: float 4s ease-in-out infinite;
         }
-        input {
-            background: rgba(0,0,0,0.6);
-            border: 1px solid #0cf;
-            color: white;
-            padding: 9px;
-            border-radius: 8px;
-            width: 100%;
-            margin: 4px 0 12px;
-            box-sizing: border-box;
-            font-size: clamp(12px, 2.2vmin, 16px);
-            font-family: inherit;
+        .virus-decoration.delay { animation-delay: 1s; }
+
+        /* ===== GAME OVER ===== */
+        .gameover-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(28px, 7vmin, 52px);
+            font-weight: 900;
+            color: #ff3366;
+            text-align: center;
+            text-shadow: 0 0 30px #ff3366, 0 0 60px rgba(255, 51, 102, 0.5);
+            animation: shake 0.5s ease;
+            letter-spacing: 4px;
         }
-        label {
-            color: #aaffff;
-            font-weight: bold;
-            font-size: clamp(10px, 1.9vmin, 14px);
-        }
+
         .stats-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 6px;
-            margin: 10px 0;
+            gap: 8px;
+            margin: 16px 0;
         }
-        .stat-item {
-            background: rgba(0, 50, 80, 0.5);
-            padding: 8px;
-            border-radius: 6px;
-            border-left: 3px solid #0cf;
-            font-size: clamp(10px, 1.9vmin, 14px);
-        }
-        .stat-value {
-            font-size: clamp(14px, 2.8vmin, 20px);
-            font-weight: bold;
-            color: #00f2ff;
-        }
-        .hidden { display: none !important; }
 
-        /* Responsive tweaks */
-        @media (max-width: 480px) {
-            .top-hud { gap: 4px; }
-            .hud-panel { padding: 3px 6px; }
+        .stat-card {
+            background: rgba(0, 40, 70, 0.6);
+            padding: 10px;
+            border-radius: 10px;
+            border-left: 3px solid #0cf;
+            transition: 0.2s;
         }
+        .stat-card:hover {
+            background: rgba(0, 60, 100, 0.7);
+            transform: translateX(3px);
+        }
+
+        .stat-card .stat-label {
+            font-size: clamp(9px, 1.6vmin, 12px);
+            color: #7cc;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .stat-card .stat-value {
+            font-size: clamp(16px, 3.2vmin, 24px);
+            font-weight: 700;
+            color: #00f2ff;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .stat-card.highlight .stat-value {
+            color: #00ffaa;
+            text-shadow: 0 0 10px rgba(0, 255, 170, 0.5);
+        }
+
+        /* ===== INPUTS ===== */
+        input[type="text"], input[type="number"] {
+            background: rgba(0, 10, 25, 0.8);
+            border: 1px solid rgba(0, 204, 255, 0.4);
+            color: #e0f0ff;
+            padding: 10px 12px;
+            border-radius: 10px;
+            width: 100%;
+            margin: 6px 0 14px;
+            box-sizing: border-box;
+            font-size: clamp(13px, 2.4vmin, 16px);
+            font-family: 'Rajdhani', sans-serif;
+            transition: 0.2s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #00f2ff;
+            box-shadow: 0 0 15px rgba(0, 204, 255, 0.4);
+        }
+
+        label {
+            color: #aaffff;
+            font-weight: 600;
+            font-size: clamp(11px, 2vmin, 14px);
+            letter-spacing: 1px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            .hud-top { gap: 4px; }
+        }
+
         @media (orientation: portrait) {
-            .boss-hp-container { top: clamp(46px, 8vmin, 70px); }
+            .boss-hp-container { top: clamp(52px, 9vmin, 75px); }
+        }
+
+        /* ===== SCANLINE EFFECT ===== */
+        .scanline-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.03) 0px,
+                rgba(0, 0, 0, 0.03) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            opacity: 0.4;
         }
     </style>
 </head>
 <body>
 <div id="game-container">
-    <!-- 3D Canvas inserted here by JS -->
+    <!-- Canvas will be inserted here -->
+
+    <!-- Scanline overlay -->
+    <div class="scanline-overlay"></div>
 
     <!-- HUD -->
     <div id="hud">
-        <div class="top-hud">
+        <div class="hud-top">
             <div class="hud-panel">
-                <div><span class="label">PEMAIN:</span> <span id="hud-player-name">-</span></div>
-                <div><span class="label">WAVE:</span> <span id="hud-wave">1</span> &nbsp;|&nbsp; <span class="label">SKOR:</span> <span id="hud-score">0</span></div>
-                <div><span class="label">MUSUH:</span> <span id="hud-enemies">0</span></div>
+                <div><span class="label">SKOR:</span> <span class="value" id="hud-score">0</span></div>
+                <div><span class="label">WAVE:</span> <span class="value" id="hud-wave">1</span></div>
             </div>
             <div class="hud-panel" style="text-align:right;">
-                <div><span class="label">PESAWAT:</span> <span id="hud-player-hp-text">100</span></div>
-                <div><span class="label">LAB:</span> <span id="hud-lab-hp-text">100</span></div>
+                <div><span class="label">MUSUH:</span> <span class="value" id="hud-enemies">0</span></div>
+                <div class="lives-display" id="lives-display">
+                    <span class="heart-icon">❤</span>
+                    <span class="heart-icon">❤</span>
+                    <span class="heart-icon">❤</span>
+                </div>
             </div>
         </div>
 
-        <div id="boss-hp-container" class="boss-hp-container">
+        <div class="boss-hp-container" id="boss-hp-container">
             <div class="boss-label">👾 BOSS VIRUS 👾</div>
-            <div class="bar-container" style="border-color:#ff3366; box-shadow:0 0 12px #ff3366;">
+            <div class="bar-container" style="border:1px solid #ff3366; box-shadow:0 0 15px #ff3366;">
                 <div id="boss-hp-fill" class="bar-fill boss-hp-fill" style="width:100%;"></div>
             </div>
         </div>
 
-        <div class="bottom-hud">
-            <div class="hp-bars">
-                <div class="bar-container">
-                    <div id="player-hp-bar" class="bar-fill player-hp-fill" style="width:100%;"></div>
-                    <div class="bar-label">PESAWAT</div>
-                </div>
-                <div class="bar-container">
-                    <div id="lab-hp-bar" class="bar-fill lab-hp-fill" style="width:100%;"></div>
-                    <div class="bar-label">LAB</div>
-                </div>
+        <div class="hud-bottom">
+            <div class="hud-panel" style="pointer-events:auto;">
+                <button id="pause-btn" style="background:none; border:none; color:#aaffff; font-size:clamp(14px,2.8vmin,20px); cursor:pointer; font-family:inherit; padding:2px 8px;">⏸ PAUSE</button>
             </div>
         </div>
     </div>
 
-    <button id="pause-btn">⏸ PAUSE</button>
+    <div class="touch-indicator" id="touch-indicator">Geser pesawat untuk bergerak</div>
 
-    <!-- Controls -->
-    <div id="controls">
-        <div class="joystick-area" id="joystick">
-            <div class="joystick-knob" id="joystick-knob"></div>
-        </div>
-        <div class="fire-btn" id="fire-btn">TEMBAK</div>
-    </div>
-
-    <!-- Start Menu -->
+    <!-- ===== START MENU ===== -->
     <div id="start-menu" class="modal active">
         <div class="modal-content" style="text-align:center;">
-            <h1 class="title-gen">GEN DEFENDER</h1>
-            <div class="subtitle">Genetic Laboratory Under Attack</div>
-            <p style="color:#aaffff;">Laboratorium genetika diserang virus berbahaya! Kendalikan pesawat pertahanan, hancurkan virus, kalahkan Boss, dan jawab kuis genetika untuk menyelamatkan laboratorium.</p>
+            <h1 class="start-logo">GEN DEFENDER</h1>
+            <div class="start-subtitle">THE GENETIC BATTLE</div>
+
+            <div class="ship-preview-container">
+                <!-- Virus decorations -->
+                <svg class="virus-decoration" style="left:10%; top:0;" width="40" height="40" viewBox="0 0 40 40">
+                    <circle cx="20" cy="20" r="12" fill="none" stroke="#00ff44" stroke-width="2"/>
+                    <circle cx="20" cy="20" r="6" fill="#00ff44" opacity="0.3"/>
+                    <line x1="20" y1="2" x2="20" y2="8" stroke="#00ff44" stroke-width="2"/>
+                    <line x1="20" y1="32" x2="20" y2="38" stroke="#00ff44" stroke-width="2"/>
+                    <line x1="2" y1="20" x2="8" y2="20" stroke="#00ff44" stroke-width="2"/>
+                    <line x1="32" y1="20" x2="38" y2="20" stroke="#00ff44" stroke-width="2"/>
+                </svg>
+                <svg class="virus-decoration delay" style="right:10%; top:10%;" width="30" height="30" viewBox="0 0 40 40">
+                    <circle cx="20" cy="20" r="12" fill="none" stroke="#aa00ff" stroke-width="2"/>
+                    <circle cx="20" cy="20" r="6" fill="#aa00ff" opacity="0.3"/>
+                    <line x1="20" y1="2" x2="20" y2="8" stroke="#aa00ff" stroke-width="2"/>
+                    <line x1="20" y1="32" x2="20" y2="38" stroke="#aa00ff" stroke-width="2"/>
+                    <line x1="2" y1="20" x2="8" y2="20" stroke="#aa00ff" stroke-width="2"/>
+                    <line x1="32" y1="20" x2="38" y2="20" stroke="#aa00ff" stroke-width="2"/>
+                </svg>
+
+                <!-- Player ship SVG -->
+                <svg class="ship-svg" width="120" height="140" viewBox="0 0 60 70">
+                    <defs>
+                        <linearGradient id="shipGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#00f2ff;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#0066aa;stop-opacity:1" />
+                        </linearGradient>
+                        <filter id="glow">
+                            <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                            <feMerge>
+                                <feMergeNode in="coloredBlur"/>
+                                <feMergeNode in="SourceGraphic"/>
+                            </feMerge>
+                        </filter>
+                    </defs>
+                    <polygon points="30,5 45,40 38,40 38,55 22,55 22,40 15,40" fill="url(#shipGrad)" stroke="#00f2ff" stroke-width="1.5" filter="url(#glow)"/>
+                    <polygon points="30,10 38,35 30,30 22,35" fill="#88ccff" opacity="0.5"/>
+                    <circle cx="30" cy="35" r="4" fill="#00ffaa" opacity="0.8"/>
+                    <rect x="18" y="52" width="8" height="8" rx="2" fill="#ff6600" opacity="0.9"/>
+                    <rect x="34" y="52" width="8" height="8" rx="2" fill="#ff6600" opacity="0.9"/>
+                </svg>
+            </div>
+
+            <p style="color:#aaffff; font-size:clamp(11px,2vmin,14px); max-width:500px; margin:0 auto 16px;">
+                Lindungi laboratorium genetika dari serangan virus! Hancurkan musuh, kalahkan boss, dan jawab kuis genetika untuk menyelamatkan laboratorium.
+            </p>
+
             <div class="menu-buttons">
-                <button id="btn-start" class="btn">🚀 MULAI BERMAIN</button>
-                <button id="btn-instructions" class="btn btn-secondary">📖 PETUNJUK</button>
-                <button id="btn-history" class="btn btn-secondary">📜 RIWAYAT PERMAINAN</button>
-                <button id="btn-settings" class="btn btn-secondary">⚙️ PENGATURAN</button>
+                <button id="btn-start" class="btn btn-start">🚀 MULAI BERMAIN</button>
+                <button id="btn-howto" class="btn btn-secondary">📖 PETUNJUK PERMAINAN</button>
+                <button id="btn-about" class="btn btn-secondary">ℹ️ TENTANG</button>
             </div>
+
+            <div class="start-tagline">An Educational Game – Science Grade IX</div>
         </div>
     </div>
 
-    <!-- Instructions -->
-    <div id="instructions-modal" class="modal">
+    <!-- ===== HOW TO PLAY ===== -->
+    <div id="howto-modal" class="modal">
         <div class="modal-content">
-            <h2>📖 PETUNJUK</h2>
-            <p><strong>Komputer:</strong> WASD / Panah untuk bergerak, Spasi / Klik untuk menembak, Esc untuk pause.</p>
-            <p><strong>HP:</strong> Joystick kiri bawah untuk bergerak, tombol TEMBAK kanan bawah (tahan untuk otomatis).</p>
-            <p><strong>Alur:</strong> Hancurkan semua pesawat kecil virus → Boss muncul → Kalahkan Boss → Jawab kuis genetika → Lanjut wave berikutnya.</p>
-            <p><strong>Skor:</strong> Virus kecil +10, Boss +50, Jawaban benar +100, Selesai wave +50.</p>
-            <button class="btn" onclick="document.getElementById('instructions-modal').classList.remove('active')">TUTUP</button>
-        </div>
-    </div>
-
-    <!-- History -->
-    <div id="history-modal" class="modal">
-        <div class="modal-content">
-            <h2>📜 RIWAYAT PERMAINAN</h2>
-            <div id="history-list" style="max-height:300px; overflow-y:auto; margin-bottom:10px;">
-                <p style="text-align:center;">Belum ada riwayat.</p>
+            <h2>📖 PETUNJUK PERMAINAN</h2>
+            <div style="margin-bottom:16px;">
+                <p><strong style="color:#00f2ff;">🎮 KONTROL:</strong></p>
+                <p>• <strong>Sentuh & Geser</strong> pesawat di layar untuk bergerak ke segala arah.</p>
+                <p>• Pesawat menembak <strong>otomatis</strong> secara terus-menerus.</p>
+                <p>• Pada komputer, gunakan <strong>mouse</strong> atau <strong>sentuhan layar</strong>.</p>
+                <p>• Tekan <strong>ESC</strong> atau tombol pause untuk menjeda permainan.</p>
             </div>
-            <button class="btn btn-danger" id="clear-history-btn" style="width:100%;">HAPUS RIWAYAT</button>
-            <button class="btn" style="width:100%; margin-top:6px;" onclick="document.getElementById('history-modal').classList.remove('active')">TUTUP</button>
+            <div style="margin-bottom:16px;">
+                <p><strong style="color:#00f2ff;">👾 MUSUH:</strong></p>
+                <p>• Hancurkan semua <strong>pesawat kecil pembawa virus</strong> terlebih dahulu.</p>
+                <p>• Setelah semua pesawat kecil hancur, <strong>BOSS</strong> akan muncul.</p>
+                <p>• Kalahkan Boss sampai HP-nya habis.</p>
+                <p>• Setelah Boss dikalahkan, <strong>KUIS GENETIKA</strong> akan muncul.</p>
+            </div>
+            <div style="margin-bottom:16px;">
+                <p><strong style="color:#00f2ff;">❤️ NYAWA & SKOR:</strong></p>
+                <p>• Kamu memiliki <strong>3 nyawa</strong>. Setiap terkena serangan musuh, nyawa berkurang 1.</p>
+                <p>• Pesawat kecil: <strong>+10 poin</strong> | Boss: <strong>+50 poin</strong> | Jawaban benar: <strong>+100 poin</strong></p>
+                <p>• Jawaban salah tidak mengurangi nyawa, tetapi tidak mendapat poin kuis.</p>
+            </div>
+            <button class="btn" style="width:100%;" onclick="document.getElementById('howto-modal').classList.remove('active')">MENGERTI</button>
         </div>
     </div>
 
-    <!-- Settings -->
-    <div id="settings-modal" class="modal">
-        <div class="modal-content">
-            <h2>⚙️ PENGATURAN</h2>
-            <label>Volume Musik</label>
-            <input type="range" id="volume-music" min="0" max="1" step="0.1" value="0.4">
-            <label>Volume Efek Suara</label>
-            <input type="range" id="volume-sfx" min="0" max="1" step="0.1" value="0.6">
-            <button class="btn" style="width:100%; margin-top:8px;" onclick="document.getElementById('settings-modal').classList.remove('active')">TUTUP</button>
+    <!-- ===== ABOUT ===== -->
+    <div id="about-modal" class="modal">
+        <div class="modal-content" style="text-align:center;">
+            <h2>ℹ️ TENTANG GAME</h2>
+            <p style="color:#00f2ff; font-weight:700; font-size:clamp(14px,2.6vmin,18px);">GEN DEFENDER: The Genetic Battle</p>
+            <p>Game edukasi interaktif berbasis web yang menggabungkan mekanisme <em>2D Space Shooter</em> dengan pembelajaran IPA materi Genetika dan Hukum Mendel.</p>
+            <p>Ditujukan untuk peserta didik <strong>SMP Kelas IX</strong> sebagai media belajar sambil bermain.</p>
+            <p style="color:#7cc; font-size:clamp(10px,1.8vmin,13px); margin-top:16px;">
+                Materi: Pengertian genetika, gen, DNA, kromosom, alel, genotipe, fenotipe, sifat dominan-resesif, Hukum Mendel I & II, persilangan monohibrid dan dihibrid.
+            </p>
+            <button class="btn" style="width:100%; margin-top:12px;" onclick="document.getElementById('about-modal').classList.remove('active')">TUTUP</button>
         </div>
     </div>
 
-    <!-- Profile / Ship Select -->
+    <!-- ===== PROFILE / SHIP SELECT ===== -->
     <div id="profile-menu" class="modal">
         <div class="modal-content">
             <h2>👤 PROFIL PEMAIN</h2>
@@ -565,169 +759,235 @@
             <input type="text" id="input-class" placeholder="Contoh: IX A" maxlength="10">
             <label>Nomor Absen (Opsional)</label>
             <input type="number" id="input-abs" placeholder="Contoh: 12">
-            <p style="margin-top:8px;">Pilih Pesawat:</p>
-            <div class="ship-select" id="ship-select">
-                <div class="ship-option selected" data-color="0x00aaff" data-name="Biru"><div class="ship-preview">🚀</div>Biru</div>
-                <div class="ship-option" data-color="0xffffff" data-name="Putih"><div class="ship-preview">🚀</div>Putih</div>
-                <div class="ship-option" data-color="0xaa00ff" data-name="Ungu"><div class="ship-preview">🚀</div>Ungu</div>
-                <div class="ship-option" data-color="0x00ffff" data-name="Cyan"><div class="ship-preview">🚀</div>Cyan</div>
+
+            <p style="margin-top:12px; color:#00f2ff; font-weight:700;">PILIH PESAWAT:</p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:10px 0 16px;">
+                <div class="ship-option selected" data-color="#00f2ff" style="width:70px; height:70px; border-radius:12px; border:3px solid #00f2ff; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(0,0,0,0.5); transition:0.2s; box-shadow:0 0 20px #00f2ff;">
+                    <span style="font-size:28px;">🚀</span>
+                    <span style="font-size:9px; color:#aaffff;">CYAN</span>
+                </div>
+                <div class="ship-option" data-color="#ffffff" style="width:70px; height:70px; border-radius:12px; border:3px solid #666; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(0,0,0,0.5); transition:0.2s;">
+                    <span style="font-size:28px;">🚀</span>
+                    <span style="font-size:9px; color:#aaffff;">PUTIH</span>
+                </div>
+                <div class="ship-option" data-color="#aa00ff" style="width:70px; height:70px; border-radius:12px; border:3px solid #666; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(0,0,0,0.5); transition:0.2s;">
+                    <span style="font-size:28px;">🚀</span>
+                    <span style="font-size:9px; color:#aaffff;">UNGU</span>
+                </div>
+                <div class="ship-option" data-color="#00ff88" style="width:70px; height:70px; border-radius:12px; border:3px solid #666; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(0,0,0,0.5); transition:0.2s;">
+                    <span style="font-size:28px;">🚀</span>
+                    <span style="font-size:9px; color:#aaffff;">HIJAU</span>
+                </div>
             </div>
-            <button id="btn-launch" class="btn" style="width:100%;">🚀 LUNCURKAN!</button>
+
+            <button id="btn-launch" class="btn btn-start" style="width:100%;">🚀 LUNCURKAN!</button>
         </div>
     </div>
 
-    <!-- Pause -->
+    <!-- ===== PAUSE ===== -->
     <div id="pause-modal" class="modal">
         <div class="modal-content" style="text-align:center;">
             <h2>⏸ PERMAINAN DIJEDA</h2>
             <div class="menu-buttons">
                 <button id="btn-resume" class="btn">▶ LANJUTKAN</button>
                 <button id="btn-restart" class="btn btn-secondary">🔄 ULANGI PERMAINAN</button>
-                <button id="btn-pause-settings" class="btn btn-secondary">⚙️ PENGATURAN SUARA</button>
-                <button id="btn-menu" class="btn btn-danger">🏠 KEMBALI KE MENU</button>
+                <button id="btn-pause-menu" class="btn btn-danger">🏠 KEMBALI KE MENU</button>
             </div>
         </div>
     </div>
 
-    <!-- Quiz -->
+    <!-- ===== QUIZ ===== -->
     <div id="quiz-modal" class="modal">
         <div class="modal-content">
-            <h2 id="quiz-wave-title">📚 KUIS GENETIKA - WAVE 1</h2>
-            <p><strong>Topik:</strong> <span id="quiz-topic">-</span></p>
-            <p id="quiz-question" style="font-size:clamp(13px,2.4vmin,18px); margin:14px 0;">-</p>
+            <div style="text-align:center; margin-bottom:12px;">
+                <div style="color:#00f2ff; font-family:'Orbitron',sans-serif; font-size:clamp(12px,2.2vmin,16px); letter-spacing:2px;">📚 KUIS GENETIKA</div>
+                <div style="color:#7cc; font-size:clamp(10px,1.8vmin,13px);" id="quiz-topic">Topik</div>
+            </div>
+            <div class="quiz-progress" id="quiz-progress"></div>
+            <p id="quiz-question" style="font-size:clamp(14px,2.6vmin,19px); margin:16px 0; font-weight:600; line-height:1.5;">Pertanyaan...</p>
             <div id="quiz-options"></div>
-            <div id="quiz-feedback" class="feedback" style="display:none;"></div>
-            <button id="btn-next-wave" class="btn" style="width:100%; margin-top:12px; display:none;">LANJUTKAN ➡</button>
+            <div id="quiz-feedback" class="feedback"></div>
+            <button id="btn-next-wave" class="btn btn-start" style="width:100%; margin-top:16px; display:none;">LANJUTKAN ➡</button>
         </div>
     </div>
 
-    <!-- Game Over -->
+    <!-- ===== GAME OVER ===== -->
     <div id="game-over" class="modal">
         <div class="modal-content" style="text-align:center;">
-            <h2 style="color:#ff3366;">💀 GAME OVER 💀</h2>
-            <div id="game-over-stats"></div>
+            <div style="font-size:clamp(40px,10vmin,80px); margin-bottom:8px;">💀</div>
+            <div class="gameover-title">GAME OVER</div>
+            <p style="color:#ff99aa; margin:12px 0;">Pesawatmu telah hancur!</p>
+            <div id="gameover-stats"></div>
             <div class="menu-buttons">
-                <button id="btn-play-again" class="btn">🔄 MAIN LAGI</button>
-                <button id="btn-view-results" class="btn btn-secondary">📊 LIHAT HASIL KUIS</button>
-                <button id="btn-back-to-menu" class="btn btn-danger">🏠 KEMBALI KE MENU</button>
+                <button id="btn-play-again" class="btn btn-start">🔄 MAIN LAGI</button>
+                <button id="btn-gameover-menu" class="btn btn-secondary">🏠 KEMBALI KE MENU</button>
             </div>
         </div>
     </div>
 
-    <!-- Victory -->
+    <!-- ===== VICTORY ===== -->
     <div id="victory-modal" class="modal">
         <div class="modal-content" style="text-align:center;">
-            <h2 style="color:#00ffaa;">🎉 LABORATORIUM BERHASIL DISELAMATKAN! 🎉</h2>
+            <div style="font-size:clamp(40px,10vmin,80px); margin-bottom:8px;">🏆</div>
+            <h2 style="color:#00ffaa;">LABORATORIUM BERHASIL DISELAMATKAN!</h2>
             <div id="victory-stats"></div>
-            <button id="btn-victory-menu" class="btn" style="width:100%; margin-top:10px;">🏠 KEMBALI KE MENU</button>
+            <button id="btn-victory-menu" class="btn btn-start" style="width:100%; margin-top:12px;">🏠 KEMBALI KE MENU</button>
         </div>
     </div>
 </div>
 
-<script type="importmap">
-{
-    "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
-    }
-}
-</script>
-
-<script type="module">
-import * as THREE from 'three';
+<script>
+// ==================== GAME ENGINE ====================
+const canvas = document.createElement('canvas');
+canvas.id = 'gameCanvas';
+document.getElementById('game-container').prepend(canvas);
+const ctx = canvas.getContext('2d');
 
 // ==================== GAME STATE ====================
-const gameState = {
-    playerName: 'Pemain',
-    playerClass: '',
-    playerAbs: '',
-    shipColor: 0x00aaff,
+const G = {
+    state: 'menu', // menu, playing, quiz, paused, gameover, victory
+    player: { x: 0, y: 0, w: 36, h: 42, speed: 6, color: '#00f2ff', alive: true, hitTimer: 0 },
+    bullets: [],
+    enemies: [],
+    enemyBullets: [],
+    particles: [],
+    stars: [],
+    dnaParticles: [],
+    boss: null,
     wave: 1,
     score: 0,
-    combatScore: 0,
-    quizScore: 0,
-    waveBonusScore: 0,
-    playerHP: 100,
-    maxPlayerHP: 100,
-    labHP: 100,
-    maxLabHP: 100,
+    lives: 3,
+    smallEnemiesLeft: 0,
+    totalSmallEnemies: 0,
     enemiesDestroyed: 0,
-    bossesDestroyed: 0,
-    totalQuestions: 0,
+    bossesDefeated: 0,
     correctAnswers: 0,
     wrongAnswers: 0,
-    startTime: 0,
-    playing: false,
-    paused: false,
-    inQuiz: false,
-    bossActive: false,
-    smallEnemiesRemaining: 0,
-    totalSmallEnemiesInWave: 0,
-    bossHP: 0,
-    maxBossHP: 100,
-    waveData: null,
-    currentQuiz: null,
-    quizAnswered: false,
-    keys: {},
-    joystickActive: false,
-    joystickVector: { x: 0, y: 0 },
-    firePressed: false,
-    lastShotTime: 0,
-    shotCooldown: 160,
-    gameLoopActive: false,
-    animationId: null,
+    totalQuestions: 0,
     quizIndex: 0,
     quizOrder: [],
-    enemyIdCounter: 0,
-    waveTransitionTimer: null,
+    currentQuiz: null,
+    quizAnswered: false,
+    bossActive: false,
+    fireTimer: 0,
+    fireInterval: 220,
+    waveTransitionTimer: 0,
+    waveTransitionActive: false,
+    bossWarningTimer: 0,
+    bossWarningActive: false,
+    screenShake: 0,
+    playerName: 'Pemain',
+    playerClass: '',
+    startTime: 0,
+    canvasW: 0,
+    canvasH: 0,
+    touchActive: false,
+    touchId: null,
+    lastTouch: { x: 0, y: 0 },
+    shootSoundTimer: 0,
+    bgOffset: 0,
+    waveStartDelay: 0,
+    gameOverReason: '',
 };
 
-// ==================== QUIZ DATA (MAX 10) ====================
-const quizData = [
-    { topic: "Gen", question: "Unit pewarisan sifat yang terdapat pada DNA dan mengendalikan suatu karakter disebut ....", options: ["Kromosom", "Gen", "Sitoplasma", "Membran sel"], correct: 1, explanation: "Gen adalah unit pewarisan sifat yang terletak pada DNA dan mengendalikan karakter makhluk hidup." },
-    { topic: "DNA", question: "Molekul yang menyimpan informasi genetik pada makhluk hidup adalah ....", options: ["DNA", "Air", "Protein", "Glukosa"], correct: 0, explanation: "DNA (asam deoksiribonukleat) menyimpan informasi genetik yang diwariskan dari induk ke keturunan." },
-    { topic: "Kromosom", question: "Struktur yang membawa informasi genetik dan terdapat di dalam inti sel adalah ....", options: ["Ribosom", "Kromosom", "Vakuola", "Membran sel"], correct: 1, explanation: "Kromosom adalah struktur di dalam inti sel yang membawa informasi genetik berupa DNA." },
-    { topic: "Alel", question: "Bentuk alternatif dari suatu gen yang mengendalikan karakter yang sama disebut ....", options: ["Alel", "Gamet", "Fenotipe", "Kromatid"], correct: 0, explanation: "Alel adalah bentuk alternatif dari gen yang menempati lokus yang sama pada kromosom homolog." },
-    { topic: "Fenotipe", question: "Sifat yang dapat terlihat secara langsung, seperti warna bunga dan bentuk biji, disebut ....", options: ["Genotipe", "Alel", "Fenotipe", "Gamet"], correct: 2, explanation: "Fenotipe adalah sifat yang tampak secara fisik dan dapat diamati." },
-    { topic: "Genotipe", question: "Susunan gen atau pasangan alel yang dimiliki suatu individu disebut ....", options: ["Fenotipe", "Genotipe", "Kromosom", "Sitoplasma"], correct: 1, explanation: "Genotipe adalah susunan genetik suatu individu yang tidak selalu tampak dari luar." },
-    { topic: "Heterozigot", question: "Pasangan alel yang terdiri atas dua alel berbeda, misalnya Aa, disebut ....", options: ["Homozigot", "Heterozigot", "Dominan", "Resesif"], correct: 1, explanation: "Heterozigot adalah kondisi di mana kedua alel pada suatu lokus berbeda (misalnya Aa)." },
-    { topic: "Homozigot", question: "Pasangan alel yang terdiri atas dua alel sama, misalnya AA atau aa, disebut ....", options: ["Heterozigot", "Homozigot", "Fenotipe", "Filial"], correct: 1, explanation: "Homozigot adalah kondisi di mana kedua alel pada suatu lokus sama (misalnya AA atau aa)." },
-    { topic: "Filial", question: "Generasi keturunan hasil persilangan dalam genetika dilambangkan dengan ....", options: ["P", "F", "G", "DNA"], correct: 1, explanation: "Filial (F) adalah generasi keturunan hasil persilangan, sedangkan P adalah parental (induk)." },
-    { topic: "Gamet", question: "Sel kelamin yang membawa satu set kromosom disebut ....", options: ["Gamet", "Zigot", "Kromosom", "Gen"], correct: 0, explanation: "Gamet adalah sel kelamin (sperma atau ovum) yang membawa satu set kromosom." }
+// ==================== QUIZ DATA (10 SOAL) ====================
+const QUIZ_DATA = [
+    {
+        topic: "Pengertian Genetika",
+        question: "Ilmu yang mempelajari tentang pewarisan sifat pada makhluk hidup disebut ....",
+        options: ["Ekologi", "Genetika", "Anatomi", "Fisiologi"],
+        correct: 1,
+        explanation: "Genetika adalah ilmu yang mempelajari pewarisan sifat (hereditas) dan variasi pada makhluk hidup."
+    },
+    {
+        topic: "Gen, DNA, dan Kromosom",
+        question: "Molekul yang menyimpan informasi genetik dan berbentuk double helix adalah ....",
+        options: ["Protein", "DNA", "Karbohidrat", "Lemak"],
+        correct: 1,
+        explanation: "DNA (asam deoksiribonukleat) berbentuk double helix (untaian ganda) dan menyimpan informasi genetik."
+    },
+    {
+        topic: "Gen dan Kromosom",
+        question: "Unit pewarisan sifat yang terdapat pada kromosom dan mengendalikan suatu karakter disebut ....",
+        options: ["Gen", "Alel", "Kromatid", "Sentromer"],
+        correct: 0,
+        explanation: "Gen adalah unit pewarisan sifat yang terletak pada lokus tertentu di kromosom dan mengendalikan karakter."
+    },
+    {
+        topic: "Sifat Dominan dan Resesif",
+        question: "Sifat yang menutupi ekspresi sifat lain pada individu heterozigot disebut sifat ....",
+        options: ["Resesif", "Dominan", "Intermediet", "Kodominan"],
+        correct: 1,
+        explanation: "Sifat dominan adalah sifat yang menutupi ekspresi sifat resesif pada individu heterozigot (misalnya Aa)."
+    },
+    {
+        topic: "Genotipe dan Fenotipe",
+        question: "Sifat yang tampak secara fisik dan dapat diamati, seperti warna bunga, disebut ....",
+        options: ["Genotipe", "Fenotipe", "Alel", "Gamet"],
+        correct: 1,
+        explanation: "Fenotipe adalah sifat yang tampak dari luar (fisik) sebagai hasil interaksi genotipe dengan lingkungan."
+    },
+    {
+        topic: "Genotipe dan Fenotipe",
+        question: "Susunan genetik suatu individu yang tidak selalu tampak dari luar disebut ....",
+        options: ["Fenotipe", "Genotipe", "Kromosom", "Sitoplasma"],
+        correct: 1,
+        explanation: "Genotipe adalah susunan genetik (pasangan alel) yang dimiliki suatu individu, misalnya AA, Aa, atau aa."
+    },
+    {
+        topic: "Alel",
+        question: "Bentuk alternatif dari suatu gen yang menempati lokus yang sama pada kromosom homolog disebut ....",
+        options: ["Gen", "Alel", "Kromosom", "DNA"],
+        correct: 1,
+        explanation: "Alel adalah bentuk alternatif dari gen, misalnya gen untuk warna bunga merah (M) dan putih (m)."
+    },
+    {
+        topic: "Hukum I Mendel",
+        question: "Hukum Mendel I dikenal juga sebagai hukum ....",
+        options: ["Asortasi bebas", "Segregasi", "Dominansi", "Pewarisan"],
+        correct: 1,
+        explanation: "Hukum Mendel I adalah hukum segregasi (pemisahan), yaitu alel-alel memisah secara bebas saat pembentukan gamet."
+    },
+    {
+        topic: "Persilangan Monohibrid",
+        question: "Persilangan monohibrid melibatkan ....",
+        options: ["Satu sifat beda", "Dua sifat beda", "Tiga sifat beda", "Empat sifat beda"],
+        correct: 0,
+        explanation: "Persilangan monohibrid adalah persilangan yang melibatkan satu sifat beda, misalnya warna bunga saja."
+    },
+    {
+        topic: "Hukum II Mendel",
+        question: "Hukum Mendel II (asortasi bebas) menyatakan bahwa ....",
+        options: [
+            "Alel memisah saat pembentukan gamet",
+            "Gen untuk sifat berbeda mengelompok secara bebas",
+            "Sifat dominan selalu muncul",
+            "Genotipe selalu sama dengan fenotipe"
+        ],
+        correct: 1,
+        explanation: "Hukum Mendel II menyatakan bahwa gen-gen untuk sifat yang berbeda mengelompok secara bebas (independen) saat pembentukan gamet."
+    }
 ];
 
-// ==================== THREE.JS VARIABLES ====================
-let scene, camera, renderer;
-let playerShip;
-let enemyGroup, bossGroup;
-let lasers = [];
-let enemyLasers = [];
-let explosions = [];
-let enemies = [];
-let bossShip = null;
-let clock = new THREE.Clock();
-let labGroup;
-let stars;
+// ==================== INIT CANVAS ====================
+function resizeCanvas() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    G.canvasW = w;
+    G.canvasH = h;
+    canvas.width = w;
+    canvas.height = h;
+}
 
-// Audio
-let audioCtx = null;
-let musicGain = null;
-let sfxGain = null;
-
-// Arena bounds (updated on resize)
-const arena = { left: -10, right: 10, top: 6, bottom: -6 };
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 200));
+resizeCanvas();
 
 // ==================== AUDIO ====================
+let audioCtx = null;
 function initAudio() {
     if (audioCtx) return;
-    try {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        musicGain = audioCtx.createGain();
-        musicGain.gain.value = 0.25;
-        musicGain.connect(audioCtx.destination);
-        sfxGain = audioCtx.createGain();
-        sfxGain.gain.value = 0.5;
-        sfxGain.connect(audioCtx.destination);
-    } catch(e) { console.warn("Audio not supported"); }
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
 }
 
 function playSound(type) {
@@ -736,650 +996,1083 @@ function playSound(type) {
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.connect(gain);
-    gain.connect(sfxGain);
+    gain.connect(audioCtx.destination);
+    const vol = 0.06;
     if (type === 'shoot') {
         osc.type = 'square';
-        osc.frequency.setValueAtTime(900, now);
-        osc.frequency.exponentialRampToValueAtTime(300, now + 0.08);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-        osc.start(now); osc.stop(now + 0.08);
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(300, now + 0.06);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now); osc.stop(now + 0.06);
     } else if (type === 'explosion') {
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(180, now);
-        osc.frequency.exponentialRampToValueAtTime(30, now + 0.25);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.start(now); osc.stop(now + 0.25);
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(30, now + 0.2);
+        gain.gain.setValueAtTime(vol * 2.5, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
     } else if (type === 'hit') {
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(400, now);
-        osc.frequency.exponentialRampToValueAtTime(120, now + 0.12);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.start(now); osc.stop(now + 0.12);
-    } else if (type === 'boss') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(120, now);
-        osc.frequency.linearRampToValueAtTime(50, now + 0.6);
-        gain.gain.setValueAtTime(0.25, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-        osc.start(now); osc.stop(now + 0.6);
+        osc.frequency.setValueAtTime(350, now);
+        osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+        gain.gain.setValueAtTime(vol * 1.5, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now); osc.stop(now + 0.1);
     } else if (type === 'correct') {
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(800, now);
-        osc.frequency.setValueAtTime(1200, now + 0.1);
-        gain.gain.setValueAtTime(0.12, now);
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.setValueAtTime(1000, now + 0.1);
+        gain.gain.setValueAtTime(vol * 2, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
         osc.start(now); osc.stop(now + 0.3);
     } else if (type === 'wrong') {
         osc.type = 'square';
-        osc.frequency.setValueAtTime(280, now);
-        osc.frequency.setValueAtTime(140, now + 0.15);
-        gain.gain.setValueAtTime(0.12, now);
+        osc.frequency.setValueAtTime(250, now);
+        osc.frequency.setValueAtTime(120, now + 0.15);
+        gain.gain.setValueAtTime(vol * 2, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
         osc.start(now); osc.stop(now + 0.3);
-    } else if (type === 'damage') {
+    } else if (type === 'boss') {
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(200, now);
-        osc.frequency.exponentialRampToValueAtTime(60, now + 0.2);
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.start(now); osc.stop(now + 0.2);
+        osc.frequency.setValueAtTime(100, now);
+        osc.frequency.linearRampToValueAtTime(40, now + 0.5);
+        gain.gain.setValueAtTime(vol * 3, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.start(now); osc.stop(now + 0.5);
     }
 }
 
-// ==================== THREE.JS SETUP ====================
-function initThree() {
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x000208);
-    scene.fog = new THREE.FogExp2(0x000208, 0.008);
-
-    camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 500);
-
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = false; // performance
-    document.getElementById('game-container').prepend(renderer.domElement);
-
-    // Lights
-    scene.add(new THREE.AmbientLight(0x334466, 1.2));
-    const dirLight = new THREE.DirectionalLight(0xaaccff, 1.5);
-    dirLight.position.set(0, 10, 15);
-    scene.add(dirLight);
-    const pointLight1 = new THREE.PointLight(0x00aaff, 2, 60);
-    pointLight1.position.set(-15, 5, 0);
-    scene.add(pointLight1);
-    const pointLight2 = new THREE.PointLight(0xaa00ff, 1.5, 60);
-    pointLight2.position.set(15, 5, 0);
-    scene.add(pointLight2);
-
-    // Stars
-    const starGeo = new THREE.BufferGeometry();
-    const starCount = 1200;
-    const starPos = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount * 3; i += 3) {
-        starPos[i] = (Math.random() - 0.5) * 400;
-        starPos[i+1] = (Math.random() - 0.5) * 300;
-        starPos[i+2] = (Math.random() - 0.5) * 400 - 100;
+// ==================== STARFIELD ====================
+function initStars() {
+    G.stars = [];
+    for (let i = 0; i < 120; i++) {
+        G.stars.push({
+            x: Math.random() * G.canvasW,
+            y: Math.random() * G.canvasH,
+            size: Math.random() * 2 + 0.5,
+            speed: Math.random() * 1.5 + 0.3,
+            brightness: Math.random() * 0.7 + 0.3,
+        });
     }
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, transparent: true, opacity: 0.8 }));
-    scene.add(stars);
+}
+initStars();
 
-    // Laboratory backdrop (top of arena)
-    labGroup = new THREE.Group();
-    const buildingMat = new THREE.MeshPhongMaterial({ color: 0x0a1a2a, emissive: 0x002244, emissiveIntensity: 0.4 });
-    const mainBuilding = new THREE.Mesh(new THREE.BoxGeometry(18, 6, 4), buildingMat);
-    mainBuilding.position.set(0, -2, -38);
-    labGroup.add(mainBuilding);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(3, 12, 12), new THREE.MeshPhongMaterial({ color: 0x00aaff, emissive: 0x004466, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }));
-    dome.position.set(-6, 2, -38);
-    labGroup.add(dome);
-    const dome2 = new THREE.Mesh(new THREE.SphereGeometry(2, 10, 10), new THREE.MeshPhongMaterial({ color: 0xaa00ff, emissive: 0x440066, emissiveIntensity: 0.6, transparent: true, opacity: 0.85 }));
-    dome2.position.set(6, 2, -38);
-    labGroup.add(dome2);
-    // DNA decorations
-    const dnaMat = new THREE.MeshPhongMaterial({ color: 0x00ffaa, emissive: 0x00aa66, emissiveIntensity: 0.5 });
+function initDnaParticles() {
+    G.dnaParticles = [];
     for (let i = 0; i < 8; i++) {
-        const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.25, 6, 6), dnaMat);
-        sphere.position.set(-3 + i * 0.9, -4 + Math.sin(i) * 0.6, -36);
-        labGroup.add(sphere);
-    }
-    // Tech panels
-    for (let i = 0; i < 5; i++) {
-        const panel = new THREE.Mesh(
-            new THREE.BoxGeometry(1.5, 1.8, 0.15),
-            new THREE.MeshPhongMaterial({ color: 0x00ccff, emissive: 0x006688, emissiveIntensity: 0.9 })
-        );
-        panel.position.set(-8 + i * 4, 1, -35.8);
-        labGroup.add(panel);
-    }
-    scene.add(labGroup);
-
-    // Groups
-    enemyGroup = new THREE.Group();
-    scene.add(enemyGroup);
-    bossGroup = new THREE.Group();
-    scene.add(bossGroup);
-
-    // Player ship
-    createPlayerShip(gameState.shipColor);
-
-    // Ambient particles
-    const pGeo = new THREE.BufferGeometry();
-    const pCount = 300;
-    const pPos = new Float32Array(pCount * 3);
-    for (let i = 0; i < pCount * 3; i += 3) {
-        pPos[i] = (Math.random() - 0.5) * 60;
-        pPos[i+1] = (Math.random() - 0.5) * 40;
-        pPos[i+2] = (Math.random() - 0.5) * 50 - 20;
-    }
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-    scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x4488ff, size: 0.12, transparent: true, opacity: 0.5 })));
-}
-
-function createPlayerShip(color) {
-    if (playerShip) scene.remove(playerShip);
-    playerShip = new THREE.Group();
-
-    const bodyMat = new THREE.MeshPhongMaterial({ color: color, emissive: color, emissiveIntensity: 0.4, shininess: 60 });
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.2, 8), bodyMat);
-    body.rotation.x = Math.PI / 2;
-    playerShip.add(body);
-
-    const cockpitMat = new THREE.MeshPhongMaterial({ color: 0x88ccff, emissive: 0x224466, emissiveIntensity: 0.8 });
-    const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 8), cockpitMat);
-    cockpit.position.set(0, 0.35, 0.3);
-    playerShip.add(cockpit);
-
-    const wingMat = new THREE.MeshPhongMaterial({ color: 0xccddff, emissive: 0x335577, emissiveIntensity: 0.4 });
-    const wingL = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.7), wingMat);
-    wingL.position.set(-0.9, -0.1, 0.3);
-    playerShip.add(wingL);
-    const wingR = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.7), wingMat);
-    wingR.position.set(0.9, -0.1, 0.3);
-    playerShip.add(wingR);
-
-    const engineMat = new THREE.MeshPhongMaterial({ color: 0xff6600, emissive: 0xff4400, emissiveIntensity: 1.5 });
-    const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.4, 6), engineMat);
-    engine.position.set(0, 0, 1.2);
-    engine.rotation.x = Math.PI / 2;
-    playerShip.add(engine);
-
-    playerShip.position.set(0, -4.5, 8);
-    playerShip.scale.set(0.75, 0.75, 0.75);
-    scene.add(playerShip);
-}
-
-function createSmallEnemy(wave) {
-    const group = new THREE.Group();
-    const virusColors = [0x00ff44, 0xaa00ff, 0xff2222, 0x00ffaa];
-    const color = virusColors[Math.floor(Math.random() * virusColors.length)];
-    const bodyMat = new THREE.MeshPhongMaterial({ color: color, emissive: color, emissiveIntensity: 0.6, shininess: 40 });
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 8), bodyMat);
-    group.add(body);
-
-    // Virus spikes
-    const spikeMat = new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: color, emissiveIntensity: 0.8 });
-    for (let i = 0; i < 8; i++) {
-        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 4), spikeMat);
-        const phi = i * Math.PI / 4;
-        const theta = (i % 2) * Math.PI / 2;
-        spike.position.setFromSphericalCoords(0.9, phi, theta);
-        spike.lookAt(0, 0, 0);
-        group.add(spike);
-    }
-
-    // Small wings
-    const wingMat = new THREE.MeshPhongMaterial({ color: 0x222222, emissive: 0x111111 });
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.3), wingMat);
-    wing.position.set(0, -0.4, 0);
-    group.add(wing);
-
-    const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.3, 6), new THREE.MeshPhongMaterial({ color: 0xff4400, emissive: 0xff2200, emissiveIntensity: 1.2 }));
-    engine.position.set(0, 0, 0.8);
-    engine.rotation.x = Math.PI / 2;
-    group.add(engine);
-
-    group.scale.setScalar(0.8 + Math.min(wave * 0.04, 0.4));
-    return group;
-}
-
-function createBossShip(wave) {
-    const group = new THREE.Group();
-    const bodyMat = new THREE.MeshPhongMaterial({ color: 0xaa0066, emissive: 0x660033, emissiveIntensity: 0.7, shininess: 50 });
-    const body = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 12), bodyMat);
-    group.add(body);
-
-    const coreMat = new THREE.MeshPhongMaterial({ color: 0xff0000, emissive: 0xff0000, emissiveIntensity: 1.5 });
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 8), coreMat);
-    core.position.set(0, 0, 1.2);
-    group.add(core);
-
-    // Large virus spikes
-    const spikeMat = new THREE.MeshPhongMaterial({ color: 0xff3366, emissive: 0xaa0033, emissiveIntensity: 0.9 });
-    for (let i = 0; i < 10; i++) {
-        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.2, 5), spikeMat);
-        const phi = i * Math.PI / 5;
-        const theta = (i % 2) * Math.PI / 3;
-        spike.position.setFromSphericalCoords(2.4, phi, theta);
-        spike.lookAt(0, 0, 0);
-        group.add(spike);
-    }
-
-    // Arms
-    const armMat = new THREE.MeshPhongMaterial({ color: 0x660044, emissive: 0x330022, emissiveIntensity: 0.5 });
-    for (let i = 0; i < 4; i++) {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 2.5), armMat);
-        const angle = i * Math.PI / 2;
-        arm.position.set(Math.cos(angle) * 2.2, Math.sin(angle) * 2.2, 0);
-        arm.lookAt(0, 0, 0);
-        group.add(arm);
-    }
-
-    // Engines
-    const engineMat = new THREE.MeshPhongMaterial({ color: 0xff6600, emissive: 0xff4400, emissiveIntensity: 1.5 });
-    for (let i = 0; i < 3; i++) {
-        const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.6, 6), engineMat);
-        eng.position.set(-1 + i, -0.5, 2);
-        eng.rotation.x = Math.PI / 2;
-        group.add(eng);
-    }
-
-    group.scale.setScalar(1.2 + Math.min(wave * 0.08, 0.6));
-    return group;
-}
-
-// ==================== GAME LOGIC ====================
-
-function updateHUD() {
-    document.getElementById('hud-player-name').textContent = gameState.playerName || '-';
-    document.getElementById('hud-wave').textContent = gameState.wave;
-    document.getElementById('hud-score').textContent = gameState.score;
-    document.getElementById('hud-player-hp-text').textContent = Math.max(0, Math.round(gameState.playerHP));
-    document.getElementById('hud-lab-hp-text').textContent = Math.max(0, Math.round(gameState.labHP));
-    document.getElementById('hud-enemies').textContent = gameState.bossActive ? 1 : gameState.smallEnemiesRemaining;
-    document.getElementById('player-hp-bar').style.width = Math.max(0, (gameState.playerHP / gameState.maxPlayerHP) * 100) + '%';
-    document.getElementById('lab-hp-bar').style.width = Math.max(0, (gameState.labHP / gameState.maxLabHP) * 100) + '%';
-
-    const bossContainer = document.getElementById('boss-hp-container');
-    if (gameState.bossActive) {
-        bossContainer.style.display = 'block';
-        document.getElementById('boss-hp-fill').style.width = Math.max(0, (gameState.bossHP / gameState.maxBossHP) * 100) + '%';
-    } else {
-        bossContainer.style.display = 'none';
+        G.dnaParticles.push({
+            x: Math.random() * G.canvasW,
+            y: Math.random() * G.canvasH,
+            size: Math.random() * 20 + 10,
+            speed: Math.random() * 0.3 + 0.1,
+            angle: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 0.01,
+            opacity: Math.random() * 0.15 + 0.05,
+        });
     }
 }
+initDnaParticles();
 
-function getWaveData(wave) {
-    const smallCount = Math.min(3 + (wave - 1) * 2, 15);
-    const bossHP = 80 + (wave - 1) * 70;
-    const speed = 0.35 + (wave - 1) * 0.08;
-    return { smallCount, bossHP, speed };
+// ==================== WAVE SYSTEM ====================
+function getWaveConfig(wave) {
+    const smallCount = Math.min(5 + (wave - 1) * 3, 20);
+    const bossHP = 15 + (wave - 1) * 10;
+    const enemySpeed = 1.2 + (wave - 1) * 0.25;
+    const enemyShootInterval = Math.max(2.5 - (wave - 1) * 0.2, 0.8);
+    return { smallCount, bossHP, enemySpeed, enemyShootInterval };
 }
 
-function updateArenaBounds() {
-    // Compute world-space bounds based on camera and screen aspect
-    const aspect = window.innerWidth / window.innerHeight;
-    const vFov = camera.fov * Math.PI / 180;
-    const dist = camera.position.z; // approx distance from origin plane
-    const visibleHeight = 2 * Math.tan(vFov / 2) * dist;
-    const visibleWidth = visibleHeight * aspect;
-    // Player moves within bounds
-    arena.left = -visibleWidth * 0.42;
-    arena.right = visibleWidth * 0.42;
-    arena.top = visibleHeight * 0.38;
-    arena.bottom = -visibleHeight * 0.42;
-    // Adjust camera framing based on aspect
-    if (aspect < 0.8) {
-        // Portrait: pull camera back a bit to fit more vertically
-        camera.position.z = 16;
-        camera.position.y = 0.5;
-    } else {
-        camera.position.z = 14;
-        camera.position.y = 0.5;
+function startWave(waveNum) {
+    G.wave = waveNum;
+    const cfg = getWaveConfig(waveNum);
+    G.smallEnemiesLeft = cfg.smallCount;
+    G.totalSmallEnemies = cfg.smallCount;
+    G.bossActive = false;
+    G.boss = null;
+    G.enemies = [];
+    G.enemyBullets = [];
+    G.bullets = [];
+    G.waveTransitionActive = false;
+    G.bossWarningActive = false;
+    G.waveStartDelay = 0;
+    G.state = 'playing';
+
+    // Spawn small enemies with staggered timing
+    for (let i = 0; i < cfg.smallCount; i++) {
+        setTimeout(() => {
+            if (G.state === 'playing' && G.smallEnemiesLeft > 0) {
+                spawnSmallEnemy(i, cfg);
+            }
+        }, i * 400);
     }
-    camera.lookAt(0, 0, 0);
-    camera.updateProjectionMatrix();
+
+    updateHUD();
+    document.getElementById('boss-hp-container').classList.remove('active');
 }
 
-function spawnSmallEnemy(index, total, wave) {
-    const enemy = createSmallEnemy(wave);
-    const data = getWaveData(wave);
-
-    // Formation patterns based on index
-    let startX, startZ, targetX;
+function spawnSmallEnemy(index, cfg) {
+    const w = G.canvasW;
+    const laneWidth = w / Math.max(4, cfg.smallCount);
     const pattern = index % 4;
-    const laneWidth = (arena.right - arena.left) / Math.max(total, 1);
+    let x, startY;
 
     if (pattern === 0) {
-        // Straight line down
-        startX = arena.left + (index + 0.5) * laneWidth;
-        startZ = -22 - Math.random() * 4;
-        targetX = startX;
+        x = laneWidth * (index % 5 + 0.5);
+        if (x > w - 40) x = w - 40;
+        if (x < 40) x = 40;
     } else if (pattern === 1) {
-        // Diagonal from left
-        startX = arena.left * 0.8;
-        startZ = -22 - index * 1.5;
-        targetX = startX + (arena.right - arena.left) * 0.5;
+        x = w * 0.2 + Math.random() * w * 0.2;
     } else if (pattern === 2) {
-        // Diagonal from right
-        startX = arena.right * 0.8;
-        startZ = -22 - index * 1.5;
-        targetX = startX - (arena.right - arena.left) * 0.5;
+        x = w * 0.6 + Math.random() * w * 0.2;
     } else {
-        // Scattered
-        startX = arena.left + Math.random() * (arena.right - arena.left);
-        startZ = -24 - Math.random() * 3;
-        targetX = startX + (Math.random() - 0.5) * 4;
+        x = Math.random() * (w - 80) + 40;
     }
 
-    enemy.position.set(startX, startZ * -1, 0); // start from top area
-    enemy.position.set(startX, 10 + Math.random() * 4, startZ);
-    enemy.rotation.x = Math.PI / 2; // face down
+    startY = -50 - Math.random() * 80;
 
-    enemy.userData = {
-        id: gameState.enemyIdCounter++,
-        type: 'small',
-        hp: 1 + Math.floor(wave / 3),
-        maxHp: 1 + Math.floor(wave / 3),
-        speed: data.speed * (0.9 + Math.random() * 0.2),
+    G.enemies.push({
+        x: x,
+        y: startY,
+        w: 30 + Math.random() * 8,
+        h: 30 + Math.random() * 8,
+        hp: 2 + Math.floor(G.wave / 3),
+        maxHp: 2 + Math.floor(G.wave / 3),
+        speed: cfg.enemySpeed * (0.8 + Math.random() * 0.4),
         pattern: pattern,
-        startX: startX,
-        startZ: enemy.position.z,
-        targetX: targetX,
+        baseX: x,
         phase: Math.random() * Math.PI * 2,
-        shootTimer: 2 + Math.random() * 3,
-        driftX: (Math.random() - 0.5) * 0.5,
+        shootTimer: 1.5 + Math.random() * cfg.enemyShootInterval,
+        shootInterval: cfg.enemyShootInterval,
+        driftX: (Math.random() - 0.5) * 0.8,
+        color: ['#00ff44', '#aa00ff', '#ff2222', '#00ffaa'][Math.floor(Math.random() * 4)],
+        hitFlash: 0,
         age: 0,
-    };
-
-    enemyGroup.add(enemy);
-    enemies.push(enemy);
+    });
 }
 
 function spawnBoss() {
-    gameState.bossActive = true;
-    gameState.smallEnemiesRemaining = 0;
-    bossShip = createBossShip(gameState.wave);
-    bossShip.position.set(0, 12, -15);
-    bossShip.userData = {
-        type: 'boss',
-        hp: gameState.maxBossHP,
-        maxHp: gameState.maxBossHP,
+    G.bossActive = true;
+    G.bossWarningActive = true;
+    G.bossWarningTimer = 180; // 3 detik
+    const cfg = getWaveConfig(G.wave);
+    G.boss = {
+        x: G.canvasW / 2,
+        y: -120,
+        w: 100 + Math.min(G.wave * 10, 60),
+        h: 100 + Math.min(G.wave * 10, 60),
+        hp: cfg.bossHP,
+        maxHp: cfg.bossHP,
         phase: 0,
-        shootTimer: 1.5,
+        shootTimer: 1.0,
         entering: true,
-        enterSpeed: 0.15,
+        enterSpeed: 0.8,
+        hitFlash: 0,
+        color: '#aa0066',
     };
-    bossGroup.add(bossShip);
+    document.getElementById('boss-hp-container').classList.add('active');
     playSound('boss');
     updateHUD();
 }
 
-function shootLaser() {
-    if (!playerShip || !gameState.playing || gameState.paused || gameState.inQuiz) return;
-    const now = performance.now();
-    if (now - gameState.lastShotTime < gameState.shotCooldown) return;
-    gameState.lastShotTime = now;
-
-    const laserGeo = new THREE.CylinderGeometry(0.09, 0.09, 1.6, 6);
-    const laserMat = new THREE.MeshPhongMaterial({ color: 0x00ffff, emissive: 0x00ffff, emissiveIntensity: 2.5 });
-    const laser = new THREE.Mesh(laserGeo, laserMat);
-    laser.rotation.x = Math.PI / 2;
-    laser.position.copy(playerShip.position);
-    laser.position.z -= 1.3;
-    laser.position.y += 0.2;
-    scene.add(laser);
-    lasers.push({ mesh: laser, speed: 0.9, damage: 1 });
+// ==================== BULLET & COLLISION ====================
+function shootPlayerBullet() {
+    if (G.state !== 'playing') return;
+    const p = G.player;
+    G.bullets.push({
+        x: p.x,
+        y: p.y - p.h / 2,
+        w: 4,
+        h: 14,
+        speed: 9,
+        damage: 1,
+        color: '#00f2ff',
+    });
+    // Double shot upgrade after wave 3
+    if (G.wave >= 3) {
+        G.bullets.push({
+            x: p.x - 10,
+            y: p.y - p.h / 2 + 5,
+            w: 4,
+            h: 12,
+            speed: 9,
+            damage: 1,
+            color: '#00ffaa',
+        });
+        G.bullets.push({
+            x: p.x + 10,
+            y: p.y - p.h / 2 + 5,
+            w: 4,
+            h: 12,
+            speed: 9,
+            damage: 1,
+            color: '#00ffaa',
+        });
+    }
     playSound('shoot');
 }
 
-function enemyShoot(enemy) {
-    const laserGeo = new THREE.SphereGeometry(0.22, 6, 6);
-    const laserMat = new THREE.MeshPhongMaterial({ color: 0xff3300, emissive: 0xff2200, emissiveIntensity: 2 });
-    const laser = new THREE.Mesh(laserGeo, laserMat);
-    laser.position.copy(enemy.position);
+function checkCollisions() {
+    const p = G.player;
 
-    const target = playerShip ? playerShip.position : new THREE.Vector3(0, -4, 8);
-    const dir = new THREE.Vector3().subVectors(target, enemy.position).normalize();
-    laser.userData = { velocity: dir.multiplyScalar(0.12) };
-    scene.add(laser);
-    enemyLasers.push(laser);
-}
+    // Player bullets vs enemies
+    for (let i = G.bullets.length - 1; i >= 0; i--) {
+        const b = G.bullets[i];
 
-function createExplosion(pos, size = 1, color = 0xff6600) {
-    const particleCount = 14;
-    const geo = new THREE.BufferGeometry();
-    const positions = new Float32Array(particleCount * 3);
-    const velocities = [];
-    for (let i = 0; i < particleCount; i++) {
-        positions[i*3] = pos.x;
-        positions[i*3+1] = pos.y;
-        positions[i*3+2] = pos.z;
-        velocities.push(new THREE.Vector3(
-            (Math.random() - 0.5) * 0.35,
-            (Math.random() - 0.5) * 0.35,
-            (Math.random() - 0.5) * 0.35
-        ));
-    }
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const mat = new THREE.PointsMaterial({ color: color, size: 0.45 * size, transparent: true, opacity: 1 });
-    const particles = new THREE.Points(geo, mat);
-    particles.userData = { velocities, life: 0.7, maxLife: 0.7 };
-    scene.add(particles);
-    explosions.push(particles);
-    playSound('explosion');
-}
-
-function damagePlayer(amount) {
-    if (!gameState.playing || gameState.inQuiz) return;
-    gameState.playerHP = Math.max(0, gameState.playerHP - amount);
-    playSound('damage');
-    // Screen flash
-    if (playerShip) {
-        playerShip.children.forEach(c => {
-            if (c.material && c.material.emissive) {
-                const orig = c.material.emissiveIntensity;
-                c.material.emissiveIntensity = 2;
-                setTimeout(() => { if (c.material) c.material.emissiveIntensity = orig; }, 100);
+        // vs small enemies
+        for (let j = G.enemies.length - 1; j >= 0; j--) {
+            const e = G.enemies[j];
+            if (b.x + b.w/2 > e.x - e.w/2 && b.x - b.w/2 < e.x + e.w/2 &&
+                b.y - b.h/2 < e.y + e.h/2 && b.y + b.h/2 > e.y - e.h/2) {
+                e.hp -= b.damage;
+                e.hitFlash = 6;
+                G.bullets.splice(i, 1);
+                playSound('hit');
+                if (e.hp <= 0) {
+                    explode(e.x, e.y, e.color, 15);
+                    G.enemies.splice(j, 1);
+                    G.smallEnemiesLeft--;
+                    G.score += 10;
+                    G.enemiesDestroyed++;
+                    updateHUD();
+                    if (G.smallEnemiesLeft <= 0 && !G.bossActive && !G.waveTransitionActive) {
+                        G.waveTransitionActive = true;
+                        setTimeout(() => {
+                            if (G.state === 'playing' && !G.bossActive) spawnBoss();
+                        }, 600);
+                    }
+                }
+                break;
             }
+        }
+
+        // vs boss
+        if (G.boss && G.bossActive) {
+            const boss = G.boss;
+            if (b.x + b.w/2 > boss.x - boss.w/2 && b.x - b.w/2 < boss.x + boss.w/2 &&
+                b.y - b.h/2 < boss.y + boss.h/2 && b.y + b.h/2 > boss.y - boss.h/2) {
+                boss.hp -= b.damage;
+                boss.hitFlash = 6;
+                G.bullets.splice(i, 1);
+                playSound('hit');
+                if (boss.hp <= 0) {
+                    explode(boss.x, boss.y, '#ff00ff', 40);
+                    G.bossActive = false;
+                    G.boss = null;
+                    G.score += 50;
+                    G.bossesDefeated++;
+                    document.getElementById('boss-hp-container').classList.remove('active');
+                    updateHUD();
+                    // Trigger quiz after delay
+                    G.waveTransitionActive = true;
+                    setTimeout(() => {
+                        if (G.state === 'playing') showQuiz();
+                    }, 1200);
+                }
+                updateHUD();
+            }
+        }
+    }
+
+    // Enemy bullets vs player
+    for (let i = G.enemyBullets.length - 1; i >= 0; i--) {
+        const eb = G.enemyBullets[i];
+        if (eb.x + eb.w/2 > p.x - p.w/2 && eb.x - eb.w/2 < p.x + p.w/2 &&
+            eb.y + eb.h/2 > p.y - p.h/2 && eb.y - eb.h/2 < p.y + p.h/2) {
+            G.enemyBullets.splice(i, 1);
+            if (p.hitTimer <= 0) {
+                p.hitTimer = 90; // invincibility frames
+                G.lives--;
+                G.screenShake = 12;
+                playSound('hit');
+                explode(p.x, p.y, '#ff3366', 10);
+                updateHUD();
+                if (G.lives <= 0) {
+                    gameOver('Pesawatmu hancur!');
+                    return;
+                }
+            }
+        }
+    }
+
+    // Small enemies vs player (collision damage)
+    for (let i = G.enemies.length - 1; i >= 0; i--) {
+        const e = G.enemies[i];
+        if (p.hitTimer <= 0 &&
+            e.x + e.w/2 > p.x - p.w/2 && e.x - e.w/2 < p.x + p.w/2 &&
+            e.y + e.h/2 > p.y - p.h/2 && e.y - e.h/2 < p.y + p.h/2) {
+            G.enemies.splice(i, 1);
+            G.smallEnemiesLeft--;
+            G.lives--;
+            p.hitTimer = 90;
+            G.screenShake = 12;
+            playSound('hit');
+            explode(p.x, p.y, '#ff3366', 10);
+            updateHUD();
+            if (G.smallEnemiesLeft <= 0 && !G.bossActive && !G.waveTransitionActive) {
+                G.waveTransitionActive = true;
+                setTimeout(() => {
+                    if (G.state === 'playing' && !G.bossActive) spawnBoss();
+                }, 600);
+            }
+            if (G.lives <= 0) {
+                gameOver('Pesawatmu hancur!');
+                return;
+            }
+        }
+    }
+}
+
+// ==================== EXPLOSION PARTICLES ====================
+function explode(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5 + 1;
+        G.particles.push({
+            x: x, y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.02 + Math.random() * 0.03,
+            size: Math.random() * 4 + 2,
+            color: color,
         });
     }
-    updateHUD();
-    if (gameState.playerHP <= 0) {
-        gameOver('Pesawat pemain hancur!');
+}
+
+// ==================== UPDATE HUD ====================
+function updateHUD() {
+    document.getElementById('hud-score').textContent = G.score;
+    document.getElementById('hud-wave').textContent = G.wave;
+    document.getElementById('hud-enemies').textContent = G.bossActive ? 'BOSS' : G.smallEnemiesLeft;
+
+    // Lives hearts
+    const hearts = document.querySelectorAll('#lives-display .heart-icon');
+    hearts.forEach((h, i) => {
+        h.classList.toggle('lost', i >= G.lives);
+    });
+
+    // Boss HP
+    if (G.boss && G.bossActive) {
+        document.getElementById('boss-hp-fill').style.width = Math.max(0, (G.boss.hp / G.boss.maxHp) * 100) + '%';
     }
 }
 
-function damageLab(amount) {
-    if (!gameState.playing || gameState.inQuiz) return;
-    gameState.labHP = Math.max(0, gameState.labHP - amount);
-    playSound('damage');
-    updateHUD();
-    if (gameState.labHP <= 0) {
-        gameOver('Laboratorium hancur!');
-    }
-}
+// ==================== MAIN GAME LOOP ====================
+let lastTimestamp = 0;
+let animFrameId = null;
 
-function gameOver(reason) {
-    if (!gameState.playing) return;
-    gameState.playing = false;
-    gameState.paused = false;
-    if (gameState.waveTransitionTimer) clearTimeout(gameState.waveTransitionTimer);
+function gameLoop(timestamp) {
+    animFrameId = requestAnimationFrame(gameLoop);
 
-    const duration = Math.floor((Date.now() - gameState.startTime) / 1000);
-    const mins = Math.floor(duration / 60);
-    const secs = duration % 60;
-    const accuracy = gameState.totalQuestions > 0 ? Math.round((gameState.correctAnswers / gameState.totalQuestions) * 100) : 0;
-
-    document.getElementById('game-over-stats').innerHTML = `
-        <p style="color:#ff99aa; font-size:clamp(11px,2vmin,14px);">${reason || ''}</p>
-        <div class="stats-grid">
-            <div class="stat-item">Pemain<div class="stat-value">${gameState.playerName}</div></div>
-            <div class="stat-item">Wave<div class="stat-value">${gameState.wave}</div></div>
-            <div class="stat-item">Total Skor<div class="stat-value">${gameState.score}</div></div>
-            <div class="stat-item">Virus Hancur<div class="stat-value">${gameState.enemiesDestroyed}</div></div>
-            <div class="stat-item">Boss Kalah<div class="stat-value">${gameState.bossesDestroyed}</div></div>
-            <div class="stat-item">Soal Dijawab<div class="stat-value">${gameState.totalQuestions}</div></div>
-            <div class="stat-item">Benar / Salah<div class="stat-value">${gameState.correctAnswers} / ${gameState.wrongAnswers}</div></div>
-            <div class="stat-item">Akurasi<div class="stat-value">${accuracy}%</div></div>
-            <div class="stat-item">Durasi<div class="stat-value">${mins}m ${secs}s</div></div>
-        </div>
-    `;
-    document.getElementById('game-over').classList.add('active');
-    saveHistory();
-}
-
-function saveHistory() {
-    const duration = Math.floor((Date.now() - gameState.startTime) / 1000);
-    const accuracy = gameState.totalQuestions > 0 ? Math.round((gameState.correctAnswers / gameState.totalQuestions) * 100) : 0;
-    const record = {
-        name: gameState.playerName,
-        class: gameState.playerClass,
-        date: new Date().toLocaleString('id-ID'),
-        score: gameState.score,
-        wave: gameState.wave,
-        enemiesDestroyed: gameState.enemiesDestroyed,
-        bossesDestroyed: gameState.bossesDestroyed,
-        correctAnswers: gameState.correctAnswers,
-        wrongAnswers: gameState.wrongAnswers,
-        accuracy: accuracy,
-        duration: duration
-    };
-    let history = JSON.parse(localStorage.getItem('genDefenderHistory') || '[]');
-    history.push(record);
-    if (history.length > 20) history.shift();
-    localStorage.setItem('genDefenderHistory', JSON.stringify(history));
-    loadHistory();
-}
-
-function loadHistory() {
-    const history = JSON.parse(localStorage.getItem('genDefenderHistory') || '[]');
-    const list = document.getElementById('history-list');
-    if (history.length === 0) {
-        list.innerHTML = '<p style="text-align:center;">Belum ada riwayat.</p>';
+    if (G.state === 'paused' || G.state === 'quiz' || G.state === 'gameover' || G.state === 'victory') {
+        render();
         return;
     }
-    list.innerHTML = history.slice().reverse().map(h => `
-        <div style="border-bottom:1px solid #0cf; padding:7px; margin-bottom:4px; font-size:clamp(10px,1.8vmin,13px);">
-            <strong>${h.name}</strong> (${h.class || '-'})<br>
-            Skor: ${h.score} | Wave: ${h.wave} | Akurasi: ${h.accuracy}%<br>
-            <small style="color:#7cc;">${h.date}</small>
-        </div>
-    `).join('');
+
+    if (G.state !== 'playing') {
+        render();
+        return;
+    }
+
+    const dt = Math.min((timestamp - lastTimestamp) / 16.67, 3); // normalized to 60fps
+    lastTimestamp = timestamp;
+
+    // Update stars
+    G.stars.forEach(s => {
+        s.y += s.speed * dt;
+        if (s.y > G.canvasH) { s.y = 0; s.x = Math.random() * G.canvasW; }
+    });
+
+    // Update DNA particles
+    G.dnaParticles.forEach(d => {
+        d.y += d.speed * dt;
+        d.angle += d.rotSpeed;
+        if (d.y > G.canvasH + 30) { d.y = -30; d.x = Math.random() * G.canvasW; }
+    });
+
+    // Player invincibility timer
+    if (G.player.hitTimer > 0) G.player.hitTimer -= dt;
+
+    // Screen shake decay
+    if (G.screenShake > 0) G.screenShake -= dt * 0.8;
+
+    // Player auto-fire
+    G.fireTimer -= dt * 16.67;
+    if (G.fireTimer <= 0) {
+        shootPlayerBullet();
+        G.fireTimer = G.fireInterval;
+    }
+
+    // Update bullets
+    for (let i = G.bullets.length - 1; i >= 0; i--) {
+        G.bullets[i].y -= G.bullets[i].speed * dt;
+        if (G.bullets[i].y < -20) G.bullets.splice(i, 1);
+    }
+
+    // Update enemies
+    for (let i = G.enemies.length - 1; i >= 0; i--) {
+        const e = G.enemies[i];
+        e.age += dt;
+        e.phase += dt * 0.05;
+        e.y += e.speed * dt;
+
+        // Horizontal movement pattern
+        if (e.pattern === 1) {
+            e.x = e.baseX + Math.sin(e.phase * 2) * 30;
+        } else if (e.pattern === 2) {
+            e.x = e.baseX + Math.cos(e.phase * 1.5) * 25;
+        } else if (e.pattern === 3) {
+            e.x += e.driftX * dt;
+            if (e.x < 20) { e.x = 20; e.driftX *= -1; }
+            if (e.x > G.canvasW - 20) { e.x = G.canvasW - 20; e.driftX *= -1; }
+        }
+
+        // Clamp X
+        e.x = Math.max(e.w/2, Math.min(G.canvasW - e.w/2, e.x));
+
+        // Hit flash decay
+        if (e.hitFlash > 0) e.hitFlash -= dt;
+
+        // Shooting
+        e.shootTimer -= dt * 16.67 / 1000;
+        if (e.shootTimer <= 0 && e.y > 0 && e.y < G.canvasH) {
+            e.shootTimer = e.shootInterval;
+            // Fire toward player
+            const dx = G.player.x - e.x;
+            const dy = G.player.y - e.y;
+            const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+            G.enemyBullets.push({
+                x: e.x, y: e.y + e.h/2,
+                w: 6, h: 10,
+                vx: (dx/dist) * 3.5,
+                vy: (dy/dist) * 3.5,
+                color: e.color,
+            });
+        }
+
+        // Remove if off-screen (bottom) — damage player
+        if (e.y > G.canvasH + 50) {
+            G.enemies.splice(i, 1);
+            if (G.player.hitTimer <= 0) {
+                G.player.hitTimer = 60;
+                G.lives--;
+                G.screenShake = 8;
+                updateHUD();
+                if (G.lives <= 0) { gameOver('Virus menembus pertahanan!'); return; }
+            }
+            // Continue wave even if enemy escapes
+            if (G.smallEnemiesLeft > 0) G.smallEnemiesLeft--;
+            if (G.smallEnemiesLeft <= 0 && !G.bossActive && !G.waveTransitionActive) {
+                G.waveTransitionActive = true;
+                setTimeout(() => { if (G.state === 'playing' && !G.bossActive) spawnBoss(); }, 600);
+            }
+        }
+    }
+
+    // Update enemy bullets
+    for (let i = G.enemyBullets.length - 1; i >= 0; i--) {
+        const eb = G.enemyBullets[i];
+        eb.x += eb.vx * dt;
+        eb.y += eb.vy * dt;
+        if (eb.y > G.canvasH + 20 || eb.y < -20 || eb.x < -20 || eb.x > G.canvasW + 20) {
+            G.enemyBullets.splice(i, 1);
+        }
+    }
+
+    // Update boss
+    if (G.boss && G.bossActive) {
+        const b = G.boss;
+        b.phase += dt * 0.03;
+        b.hitFlash = Math.max(0, b.hitFlash - dt);
+
+        if (b.entering) {
+            b.y += b.enterSpeed * dt;
+            if (b.y >= G.canvasH * 0.18) {
+                b.entering = false;
+            }
+        } else {
+            b.x = G.canvasW / 2 + Math.sin(b.phase * 0.8) * (G.canvasW * 0.25);
+            b.y = G.canvasH * 0.18 + Math.cos(b.phase * 0.5) * 20;
+
+            // Boss shooting
+            b.shootTimer -= dt * 16.67 / 1000;
+            if (b.shootTimer <= 0) {
+                b.shootTimer = Math.max(0.5, 1.2 - G.wave * 0.05);
+                const spread = 3 + Math.floor(G.wave / 3);
+                for (let k = 0; k < spread; k++) {
+                    const angle = (Math.PI / 2) + (k - spread/2) * 0.25;
+                    G.enemyBullets.push({
+                        x: b.x, y: b.y + b.h/2,
+                        w: 8, h: 12,
+                        vx: Math.cos(angle) * 3,
+                        vy: Math.sin(angle) * 3,
+                        color: '#ff00ff',
+                    });
+                }
+                playSound('shoot');
+            }
+        }
+    }
+
+    // Update particles
+    for (let i = G.particles.length - 1; i >= 0; i--) {
+        const p = G.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 0.05 * dt;
+        p.life -= p.decay * dt;
+        if (p.life <= 0) G.particles.splice(i, 1);
+    }
+
+    // Collision detection
+    checkCollisions();
+
+    // Boss warning timer
+    if (G.bossWarningActive) {
+        G.bossWarningTimer -= dt;
+        if (G.bossWarningTimer <= 0) G.bossWarningActive = false;
+    }
+
+    // Bg scroll
+    G.bgOffset += 0.3 * dt;
+
+    render();
+}
+
+// ==================== RENDER ====================
+function render() {
+    const w = G.canvasW, h = G.canvasH;
+
+    // Screen shake
+    ctx.save();
+    if (G.screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * G.screenShake, (Math.random() - 0.5) * G.screenShake);
+    }
+
+    // Background gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#000510');
+    grad.addColorStop(0.4, '#001030');
+    grad.addColorStop(1, '#000a20');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // DNA helix background decorations
+    drawDnaBackground(w, h);
+
+    // Stars
+    G.stars.forEach(s => {
+        ctx.fillStyle = `rgba(200, 230, 255, ${s.brightness})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // DNA particles
+    G.dnaParticles.forEach(d => {
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.angle);
+        ctx.strokeStyle = `rgba(0, 200, 255, ${d.opacity})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, d.size, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, d.size * 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    });
+
+    // Grid lines (laboratory feel)
+    ctx.strokeStyle = 'rgba(0, 100, 150, 0.08)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < w; i += 60) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+    }
+    for (let i = 0; i < h; i += 60) {
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+    }
+
+    // Laboratory building at top (drawn small)
+    drawLabBuilding(w, h);
+
+    // Enemies
+    G.enemies.forEach(e => drawEnemy(e));
+
+    // Boss
+    if (G.boss && G.bossActive) drawBoss(G.boss);
+
+    // Enemy bullets
+    G.enemyBullets.forEach(eb => {
+        ctx.save();
+        ctx.shadowColor = eb.color;
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = eb.color;
+        ctx.beginPath();
+        ctx.ellipse(eb.x, eb.y, eb.w/2, eb.h/2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+
+    // Player bullets
+    G.bullets.forEach(b => {
+        ctx.save();
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.roundRect(b.x - b.w/2, b.y - b.h/2, b.w, b.h, 3);
+        ctx.fill();
+        // Trail
+        ctx.globalAlpha = 0.4;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(b.x - b.w/4, b.y - b.h/2, b.w/2, b.h, 2);
+        ctx.fill();
+        ctx.restore();
+    });
+
+    // Player ship
+    drawPlayer();
+
+    // Particles
+    G.particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+
+    // Boss warning text
+    if (G.bossWarningActive) {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = 'bold ' + Math.min(w * 0.07, 42) + 'px Orbitron, sans-serif';
+        ctx.fillStyle = 'rgba(255, 50, 100, ' + (0.5 + 0.5 * Math.sin(Date.now() * 0.01)) + ')';
+        ctx.shadowColor = '#ff3366';
+        ctx.shadowBlur = 30;
+        ctx.fillText('⚠ BOSS INCOMING! ⚠', w/2, h * 0.35);
+        ctx.restore();
+    }
+
+    // Wave indicator (brief)
+    if (G.state === 'playing' && G.waveStartDelay < 120) {
+        G.waveStartDelay += 1;
+        const alpha = Math.max(0, 1 - G.waveStartDelay / 120);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.textAlign = 'center';
+        ctx.font = 'bold ' + Math.min(w * 0.05, 32) + 'px Orbitron, sans-serif';
+        ctx.fillStyle = '#00ffaa';
+        ctx.shadowColor = '#00ffaa';
+        ctx.shadowBlur = 20;
+        ctx.fillText('WAVE ' + G.wave, w/2, h * 0.4);
+        ctx.restore();
+    }
+
+    ctx.restore();
+}
+
+function drawDnaBackground(w, h) {
+    ctx.save();
+    ctx.globalAlpha = 0.06;
+    ctx.strokeStyle = '#00aaff';
+    ctx.lineWidth = 3;
+    const offset = (G.bgOffset * 0.5) % 200;
+    for (let y = -200 + offset; y < h + 200; y += 200) {
+        for (let x = 40; x < w; x += 120) {
+            // Double helix
+            for (let t = 0; t < Math.PI * 2; t += 0.3) {
+                const px = x + Math.sin(t) * 20;
+                const py = y + t * 12;
+                ctx.beginPath();
+                ctx.arc(px, py, 2, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+    }
+    ctx.restore();
+}
+
+function drawLabBuilding(w, h) {
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    const lw = w * 0.3;
+    const lx = w/2 - lw/2;
+    const ly = -20;
+    // Building body
+    ctx.fillStyle = '#0a2030';
+    ctx.fillRect(lx, ly, lw, 50);
+    // Domes
+    ctx.beginPath();
+    ctx.arc(lx + lw*0.25, ly + 5, 12, Math.PI, 0);
+    ctx.fillStyle = '#004466';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(lx + lw*0.75, ly + 5, 10, Math.PI, 0);
+    ctx.fillStyle = '#440066';
+    ctx.fill();
+    // Windows
+    ctx.fillStyle = '#00ccff';
+    for (let i = 0; i < 4; i++) {
+        ctx.fillRect(lx + 10 + i * 18, ly + 22, 8, 12);
+    }
+    ctx.restore();
+}
+
+function drawPlayer() {
+    const p = G.player;
+    ctx.save();
+    // Blink when invincible
+    if (p.hitTimer > 0 && Math.floor(p.hitTimer / 4) % 2 === 0) {
+        ctx.globalAlpha = 0.4;
+    }
+    ctx.translate(p.x, p.y);
+
+    // Engine glow
+    ctx.shadowColor = '#ff6600';
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = '#ff6600';
+    ctx.beginPath();
+    ctx.ellipse(0, p.h/2 + 4, 6, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Body
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.moveTo(0, -p.h/2);
+    ctx.lineTo(p.w/2, p.h/2 - 5);
+    ctx.lineTo(p.w/2 - 8, p.h/2);
+    ctx.lineTo(-p.w/2 + 8, p.h/2);
+    ctx.lineTo(-p.w/2, p.h/2 - 5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cockpit
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#88ccff';
+    ctx.beginPath();
+    ctx.ellipse(0, -p.h/4, 5, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wing accents
+    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(-p.w/2 + 4, p.h/2 - 10);
+    ctx.lineTo(-p.w/2, p.h/2 - 5);
+    ctx.lineTo(-p.w/2 + 4, p.h/2 - 5);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(p.w/2 - 4, p.h/2 - 10);
+    ctx.lineTo(p.w/2, p.h/2 - 5);
+    ctx.lineTo(p.w/2 - 4, p.h/2 - 5);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawEnemy(e) {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+
+    // Virus body with glow
+    ctx.shadowColor = e.color;
+    ctx.shadowBlur = e.hitFlash > 0 ? 25 : 12;
+
+    // Spikes
+    ctx.strokeStyle = e.color;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+        const angle = i * Math.PI / 4;
+        const sx = Math.cos(angle) * e.w/2;
+        const sy = Math.sin(angle) * e.h/2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * e.w/2 * 0.6, Math.sin(angle) * e.h/2 * 0.6);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+        // Spike tips
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Main body
+    ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+    ctx.beginPath();
+    ctx.arc(0, 0, e.w/2 * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner dark core
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.beginPath();
+    ctx.arc(0, 0, e.w/2 * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glow center
+    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // HP bar (if damaged)
+    if (e.hp < e.maxHp) {
+        const barW = e.w;
+        const barH = 3;
+        const bx = e.x - barW/2;
+        const by = e.y - e.h/2 - 8;
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillRect(bx, by, barW, barH);
+        ctx.fillStyle = '#00ff44';
+        ctx.fillRect(bx, by, barW * (e.hp / e.maxHp), barH);
+    }
+}
+
+function drawBoss(b) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(Math.sin(b.phase * 0.5) * 0.05);
+
+    // Outer glow
+    ctx.shadowColor = b.hitFlash > 0 ? '#ffffff' : '#ff00ff';
+    ctx.shadowBlur = b.hitFlash > 0 ? 40 : 25;
+
+    // Large virus spikes
+    ctx.strokeStyle = '#ff3366';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI / 6;
+        const sx = Math.cos(angle) * b.w/2;
+        const sy = Math.sin(angle) * b.h/2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * b.w/2 * 0.55, Math.sin(angle) * b.h/2 * 0.55);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+        ctx.fillStyle = '#ff3366';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Main body
+    const bodyGrad = ctx.createRadialGradient(0, 0, 5, 0, 0, b.w/2);
+    bodyGrad.addColorStop(0, b.hitFlash > 0 ? '#ffffff' : '#ff0066');
+    bodyGrad.addColorStop(0.6, b.hitFlash > 0 ? '#ffaaaa' : '#aa0066');
+    bodyGrad.addColorStop(1, '#440033');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, b.w/2 * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Core (glowing virus nucleus)
+    ctx.shadowColor = '#ff0000';
+    ctx.shadowBlur = 30;
+    ctx.fillStyle = '#ff0000';
+    ctx.beginPath();
+    ctx.arc(0, 0, b.w/2 * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner core white
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowBlur = 15;
+    ctx.beginPath();
+    ctx.arc(0, 0, b.w/2 * 0.12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+// Polyfill for roundRect if not available
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+        if (w < 2 * r) r = w / 2;
+        if (h < 2 * r) r = h / 2;
+        this.beginPath();
+        this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r);
+        this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r);
+        this.arcTo(x, y, x + w, y, r);
+        this.closePath();
+        return this;
+    };
 }
 
 // ==================== QUIZ SYSTEM ====================
-function resetQuizOrder() {
-    gameState.quizOrder = quizData.map((_, i) => i);
-    // Shuffle
-    for (let i = gameState.quizOrder.length - 1; i > 0; i--) {
+function shuffleQuiz() {
+    G.quizOrder = QUIZ_DATA.map((_, i) => i);
+    for (let i = G.quizOrder.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [gameState.quizOrder[i], gameState.quizOrder[j]] = [gameState.quizOrder[j], gameState.quizOrder[i]];
+        [G.quizOrder[i], G.quizOrder[j]] = [G.quizOrder[j], G.quizOrder[i]];
     }
-    gameState.quizIndex = 0;
+    G.quizIndex = 0;
 }
 
 function showQuiz() {
-    gameState.inQuiz = true;
-    gameState.playing = false;
-    gameState.bossActive = false;
-
-    if (gameState.quizIndex >= gameState.quizOrder.length) {
-        // All 10 questions done → victory
+    if (G.quizIndex >= QUIZ_DATA.length) {
         showVictory();
         return;
     }
+    G.state = 'quiz';
+    G.bossActive = false;
+    G.currentQuiz = QUIZ_DATA[G.quizOrder[G.quizIndex]];
+    G.quizAnswered = false;
 
-    const qIndex = gameState.quizOrder[gameState.quizIndex];
-    const q = quizData[qIndex];
-    gameState.currentQuiz = q;
-    gameState.quizAnswered = false;
+    // Update modal
+    document.getElementById('quiz-topic').textContent = 'Topik: ' + G.currentQuiz.topic;
+    document.getElementById('quiz-question').textContent = G.currentQuiz.question;
 
-    document.getElementById('quiz-wave-title').textContent = `📚 KUIS GENETIKA - WAVE ${gameState.wave}`;
-    document.getElementById('quiz-topic').textContent = q.topic;
-    document.getElementById('quiz-question').textContent = q.question;
+    // Progress dots
+    const progressDiv = document.getElementById('quiz-progress');
+    progressDiv.innerHTML = '';
+    QUIZ_DATA.forEach((_, i) => {
+        const dot = document.createElement('div');
+        dot.className = 'quiz-dot' + (i < G.quizIndex ? ' done' : (i === G.quizIndex ? ' current' : ''));
+        progressDiv.appendChild(dot);
+    });
 
+    // Options
     const optionsDiv = document.getElementById('quiz-options');
     optionsDiv.innerHTML = '';
     const labels = ['A', 'B', 'C', 'D'];
-    q.options.forEach((opt, i) => {
+    G.currentQuiz.options.forEach((opt, i) => {
         const btn = document.createElement('button');
         btn.className = 'quiz-option';
-        btn.textContent = `${labels[i]}. ${opt}`;
+        btn.textContent = labels[i] + '. ' + opt;
         btn.onclick = () => answerQuiz(i);
         optionsDiv.appendChild(btn);
     });
 
-    document.getElementById('quiz-feedback').style.display = 'none';
+    const fb = document.getElementById('quiz-feedback');
+    fb.className = 'feedback';
+    fb.textContent = '';
+    fb.style.display = 'none';
     document.getElementById('btn-next-wave').style.display = 'none';
+
     document.getElementById('quiz-modal').classList.add('active');
 }
 
-function answerQuiz(selectedIndex) {
-    if (gameState.quizAnswered) return;
-    gameState.quizAnswered = true;
-    const q = gameState.currentQuiz;
-    const isCorrect = selectedIndex === q.correct;
+function answerQuiz(selected) {
+    if (G.quizAnswered) return;
+    G.quizAnswered = true;
 
-    const options = document.querySelectorAll('#quiz-options .quiz-option');
-    options.forEach((btn, i) => {
+    const q = G.currentQuiz;
+    const isCorrect = selected === q.correct;
+
+    document.querySelectorAll('.quiz-option').forEach((btn, i) => {
         btn.disabled = true;
         if (i === q.correct) btn.classList.add('correct');
-        else if (i === selectedIndex) btn.classList.add('wrong');
+        else if (i === selected) btn.classList.add('wrong');
     });
 
-    const feedback = document.getElementById('quiz-feedback');
-    gameState.totalQuestions++;
+    const fb = document.getElementById('quiz-feedback');
+    fb.style.display = 'block';
+    G.totalQuestions++;
+
     if (isCorrect) {
-        gameState.correctAnswers++;
-        gameState.quizScore += 100;
-        gameState.score += 100;
-        feedback.className = 'feedback correct';
-        feedback.innerHTML = `<strong>✅ JAWABAN BENAR!</strong><br>${q.explanation}`;
+        G.correctAnswers++;
+        G.score += 100;
+        fb.className = 'feedback correct show';
+        fb.innerHTML = '<strong>✅ JAWABAN BENAR!</strong><br>' + q.explanation;
         playSound('correct');
     } else {
-        gameState.wrongAnswers++;
-        feedback.className = 'feedback wrong';
-        feedback.innerHTML = `<strong>❌ JAWABAN BELUM TEPAT!</strong><br>Jawaban benar: ${q.options[q.correct]}<br>${q.explanation}`;
+        G.wrongAnswers++;
+        fb.className = 'feedback wrong show';
+        fb.innerHTML = '<strong>❌ JAWABAN BELUM TEPAT!</strong><br>Jawaban yang benar: <strong>' + q.options[q.correct] + '</strong><br>' + q.explanation;
         playSound('wrong');
     }
-    feedback.style.display = 'block';
 
-    // Wave completion bonus
-    gameState.waveBonusScore += 50;
-    gameState.score += 50;
-
-    gameState.quizIndex++;
     updateHUD();
-
     document.getElementById('btn-next-wave').style.display = 'block';
 }
 
-function nextWave() {
+function nextWaveFromQuiz() {
     document.getElementById('quiz-modal').classList.remove('active');
-    gameState.inQuiz = false;
+    G.quizIndex++;
 
-    if (gameState.quizIndex >= quizData.length) {
-        // All 10 questions completed → victory
+    if (G.quizIndex >= QUIZ_DATA.length) {
         showVictory();
         return;
     }
 
-    gameState.wave++;
-    startWave(gameState.wave);
+    G.wave++;
+    startWave(G.wave);
+    G.state = 'playing';
     updateHUD();
+    lastTimestamp = performance.now();
+}
+
+// ==================== GAME OVER / VICTORY ====================
+function gameOver(reason) {
+    if (G.state === 'gameover') return;
+    G.state = 'gameover';
+    G.gameOverReason = reason || '';
+
+    const elapsed = Math.floor((Date.now() - G.startTime) / 1000);
+    const mins = Math.floor(elapsed / 60);
+    const secs = elapsed % 60;
+    const accuracy = G.totalQuestions > 0 ? Math.round((G.correctAnswers / G.totalQuestions) * 100) : 0;
+
+    document.getElementById('gameover-stats').innerHTML = `
+        <p style="color:#ff99aa;">${reason || ''}</p>
+        <div class="stats-grid">
+            <div class="stat-card highlight">
+                <div class="stat-label">Total Skor</div>
+                <div class="stat-value">${G.score}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Wave Tercapai</div>
+                <div class="stat-value">${G.wave}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Virus Hancur</div>
+                <div class="stat-value">${G.enemiesDestroyed}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Boss Kalah</div>
+                <div class="stat-value">${G.bossesDefeated}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Soal Benar</div>
+                <div class="stat-value">${G.correctAnswers}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Soal Salah</div>
+                <div class="stat-value">${G.wrongAnswers}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Akurasi Kuis</div>
+                <div class="stat-value">${accuracy}%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Durasi</div>
+                <div class="stat-value">${mins}m ${secs}s</div>
+            </div>
+        </div>
+    `;
+
+    document.getElementById('game-over').classList.add('active');
 }
 
 function showVictory() {
-    gameState.playing = false;
-    const duration = Math.floor((Date.now() - gameState.startTime) / 1000);
-    const mins = Math.floor(duration / 60);
-    const secs = duration % 60;
-    const accuracy = gameState.totalQuestions > 0 ? Math.round((gameState.correctAnswers / gameState.totalQuestions) * 100) : 0;
+    G.state = 'victory';
+    const elapsed = Math.floor((Date.now() - G.startTime) / 1000);
+    const mins = Math.floor(elapsed / 60);
+    const secs = elapsed % 60;
+    const accuracy = G.totalQuestions > 0 ? Math.round((G.correctAnswers / G.totalQuestions) * 100) : 0;
     let rank = 'Calon Peneliti Genetika';
     if (accuracy >= 90) rank = 'Ahli Genetika';
     else if (accuracy >= 80) rank = 'Penjaga Laboratorium Hebat';
@@ -1387,611 +2080,265 @@ function showVictory() {
     else if (accuracy >= 60) rank = 'Penjaga Pemula';
 
     document.getElementById('victory-stats').innerHTML = `
-        <p style="color:#aaffff; font-size:clamp(11px,2vmin,14px);">Selamat! Kamu berhasil menyelesaikan 10 wave dan menjawab semua soal kuis genetika.</p>
+        <p style="color:#aaffff;">Selamat! Kamu berhasil menyelesaikan semua wave dan kuis genetika!</p>
         <div class="stats-grid">
-            <div class="stat-item">Pemain<div class="stat-value">${gameState.playerName}</div></div>
-            <div class="stat-item">Total Skor<div class="stat-value">${gameState.score}</div></div>
-            <div class="stat-item">Virus Hancur<div class="stat-value">${gameState.enemiesDestroyed}</div></div>
-            <div class="stat-item">Boss Kalah<div class="stat-value">${gameState.bossesDestroyed}</div></div>
-            <div class="stat-item">Soal Dijawab<div class="stat-value">${gameState.totalQuestions}</div></div>
-            <div class="stat-item">Benar / Salah<div class="stat-value">${gameState.correctAnswers} / ${gameState.wrongAnswers}</div></div>
-            <div class="stat-item">Akurasi<div class="stat-value">${accuracy}%</div></div>
-            <div class="stat-item">Peringkat<div class="stat-value" style="font-size:clamp(11px,2vmin,14px);">${rank}</div></div>
-            <div class="stat-item">Durasi<div class="stat-value">${mins}m ${secs}s</div></div>
+            <div class="stat-card highlight">
+                <div class="stat-label">Total Skor</div>
+                <div class="stat-value">${G.score}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Wave Selesai</div>
+                <div class="stat-value">${G.wave}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Virus Hancur</div>
+                <div class="stat-value">${G.enemiesDestroyed}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Boss Kalah</div>
+                <div class="stat-value">${G.bossesDefeated}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Soal Benar / Salah</div>
+                <div class="stat-value">${G.correctAnswers} / ${G.wrongAnswers}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Akurasi Kuis</div>
+                <div class="stat-value">${accuracy}%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Peringkat</div>
+                <div class="stat-value" style="font-size:clamp(13px,2.4vmin,17px);">${rank}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Durasi</div>
+                <div class="stat-value">${mins}m ${secs}s</div>
+            </div>
         </div>
     `;
+
     document.getElementById('victory-modal').classList.add('active');
-    saveHistory();
 }
 
-// ==================== WAVE MANAGEMENT ====================
-function startWave(waveNum) {
-    gameState.wave = waveNum;
-    gameState.waveData = getWaveData(waveNum);
-    gameState.smallEnemiesRemaining = gameState.waveData.smallCount;
-    gameState.totalSmallEnemiesInWave = gameState.waveData.smallCount;
-    gameState.bossActive = false;
-    gameState.bossHP = gameState.waveData.bossHP;
-    gameState.maxBossHP = gameState.waveData.bossHP;
-    gameState.inQuiz = false;
-    gameState.playing = true;
-    gameState.paused = false;
+// ==================== GAME RESET ====================
+function resetGame() {
+    G.state = 'playing';
+    G.wave = 1;
+    G.score = 0;
+    G.lives = 3;
+    G.enemiesDestroyed = 0;
+    G.bossesDefeated = 0;
+    G.correctAnswers = 0;
+    G.wrongAnswers = 0;
+    G.totalQuestions = 0;
+    G.quizIndex = 0;
+    G.bullets = [];
+    G.enemies = [];
+    G.enemyBullets = [];
+    G.particles = [];
+    G.boss = null;
+    G.bossActive = false;
+    G.waveTransitionActive = false;
+    G.bossWarningActive = false;
+    G.screenShake = 0;
+    G.fireTimer = 0;
+    G.player.hitTimer = 0;
+    G.player.x = G.canvasW / 2;
+    G.player.y = G.canvasH - 80;
+    G.startTime = Date.now();
 
-    // Clear enemies
-    while (enemyGroup.children.length > 0) enemyGroup.remove(enemyGroup.children[0]);
-    if (bossShip) { bossGroup.remove(bossShip); bossShip = null; }
-    enemies = [];
-    lasers.forEach(l => scene.remove(l.mesh)); lasers = [];
-    enemyLasers.forEach(l => scene.remove(l)); enemyLasers = [];
-    explosions.forEach(e => scene.remove(e)); explosions = [];
-
-    // Reset player
-    if (playerShip) {
-        playerShip.position.set(0, arena.bottom + 1.5, 8);
-        playerShip.visible = true;
-    }
-
-    // Spawn enemies with staggered timing
-    for (let i = 0; i < gameState.smallEnemiesRemaining; i++) {
-        setTimeout(() => {
-            if (gameState.playing && !gameState.bossActive && gameState.smallEnemiesRemaining > 0) {
-                spawnSmallEnemy(i, gameState.totalSmallEnemiesInWave, waveNum);
-            }
-        }, i * 350);
-    }
-
+    shuffleQuiz();
+    initStars();
+    initDnaParticles();
     updateHUD();
-}
-
-// ==================== GAME LOOP ====================
-function animate() {
-    gameState.animationId = requestAnimationFrame(animate);
-
-    if (!gameState.playing || gameState.paused) {
-        // Still render to keep scene visible behind modals
-        if (renderer && scene && camera) renderer.render(scene, camera);
-        return;
-    }
-
-    const delta = Math.min(clock.getDelta(), 0.05);
-
-    // Player movement
-    if (playerShip && gameState.playing && !gameState.inQuiz) {
-        const speed = 0.18;
-        let moveX = 0, moveY = 0;
-
-        if (gameState.keys['a'] || gameState.keys['arrowleft']) moveX -= 1;
-        if (gameState.keys['d'] || gameState.keys['arrowright']) moveX += 1;
-        if (gameState.keys['w'] || gameState.keys['arrowup']) moveY += 1;
-        if (gameState.keys['s'] || gameState.keys['arrowdown']) moveY -= 1;
-
-        if (gameState.joystickActive) {
-            moveX += gameState.joystickVector.x;
-            moveY += gameState.joystickVector.y;
-        }
-
-        const len = Math.sqrt(moveX * moveX + moveY * moveY);
-        if (len > 1) { moveX /= len; moveY /= len; }
-
-        playerShip.position.x += moveX * speed;
-        playerShip.position.y += moveY * speed;
-
-        // Clamp to arena
-        playerShip.position.x = Math.max(arena.left, Math.min(arena.right, playerShip.position.x));
-        playerShip.position.y = Math.max(arena.bottom, Math.min(arena.top, playerShip.position.y));
-
-        // Auto fire
-        if (gameState.firePressed) shootLaser();
-    }
-
-    // Player lasers
-    for (let i = lasers.length - 1; i >= 0; i--) {
-        const l = lasers[i];
-        l.mesh.position.z -= l.speed;
-        if (l.mesh.position.z < -30) {
-            scene.remove(l.mesh);
-            lasers.splice(i, 1);
-            continue;
-        }
-
-        let hit = false;
-        const laserPos = l.mesh.position;
-
-        // Collision with small enemies
-        for (let j = enemies.length - 1; j >= 0; j--) {
-            const enemy = enemies[j];
-            const hitRadius = 1.6;
-            if (enemy.position.distanceTo(laserPos) < hitRadius) {
-                hit = true;
-                enemy.userData.hp -= l.damage;
-                if (enemy.userData.hp <= 0) {
-                    createExplosion(enemy.position, 1.3, 0x00ff44);
-                    enemyGroup.remove(enemy);
-                    enemies.splice(j, 1);
-                    gameState.smallEnemiesRemaining--;
-                    gameState.combatScore += 10;
-                    gameState.score += 10;
-                    gameState.enemiesDestroyed++;
-                    updateHUD();
-
-                    if (gameState.smallEnemiesRemaining <= 0 && !gameState.bossActive && gameState.playing) {
-                        gameState.waveTransitionTimer = setTimeout(() => {
-                            if (gameState.playing && !gameState.bossActive) spawnBoss();
-                        }, 800);
-                    }
-                } else {
-                    playSound('hit');
-                }
-                break;
-            }
-        }
-
-        // Collision with boss
-        if (!hit && bossShip && bossShip.visible) {
-            const hitRadius = 3.2;
-            if (bossShip.position.distanceTo(laserPos) < hitRadius) {
-                hit = true;
-                bossShip.userData.hp -= l.damage;
-                gameState.bossHP = bossShip.userData.hp;
-                updateHUD();
-                playSound('hit');
-                if (bossShip.userData.hp <= 0) {
-                    createExplosion(bossShip.position, 3.5, 0xff00ff);
-                    bossGroup.remove(bossShip);
-                    bossShip = null;
-                    gameState.bossActive = false;
-                    gameState.combatScore += 50;
-                    gameState.score += 50;
-                    gameState.bossesDestroyed++;
-                    updateHUD();
-                    gameState.waveTransitionTimer = setTimeout(() => {
-                        if (gameState.playing) showQuiz();
-                    }, 1400);
-                }
-            }
-        }
-
-        if (hit) {
-            scene.remove(l.mesh);
-            lasers.splice(i, 1);
-        }
-    }
-
-    // Enemy movement & shooting
-    for (let i = enemies.length - 1; i >= 0; i--) {
-        const enemy = enemies[i];
-        const e = enemy.userData;
-        e.age += delta;
-        e.phase += delta * 2;
-
-        // Move downward clearly
-        enemy.position.z += e.speed;
-        enemy.position.y -= e.speed * 0.6;
-
-        // Slight drift based on pattern
-        if (e.pattern === 1) {
-            enemy.position.x += e.driftX * 0.5;
-        } else if (e.pattern === 2) {
-            enemy.position.x -= e.driftX * 0.5;
-        } else if (e.pattern === 3) {
-            enemy.position.x += Math.sin(e.phase) * 0.02;
-        }
-
-        enemy.rotation.z = Math.sin(e.phase) * 0.3;
-        enemy.rotation.x = Math.PI / 2;
-
-        // Remove if out of bounds
-        if (enemy.position.y < arena.bottom - 6 || enemy.position.z > 15) {
-            enemyGroup.remove(enemy);
-            enemies.splice(i, 1);
-            // Enemy escaped → damage lab
-            if (gameState.playing && !gameState.inQuiz) {
-                damageLab(8);
-            }
-            continue;
-        }
-
-        // Shooting
-        e.shootTimer -= delta;
-        if (e.shootTimer <= 0 && gameState.playing && !gameState.inQuiz) {
-            e.shootTimer = 2.2 + Math.random() * 2.5;
-            enemyShoot(enemy);
-        }
-    }
-
-    // Boss movement
-    if (bossShip && bossShip.userData) {
-        const b = bossShip.userData;
-        b.phase += delta;
-
-        if (b.entering) {
-            bossShip.position.y -= b.enterSpeed;
-            if (bossShip.position.y <= arena.top + 1) {
-                b.entering = false;
-            }
-        } else {
-            bossShip.position.x = Math.sin(b.phase * 0.7) * (arena.right * 0.55);
-            bossShip.position.y = arena.top - 1 + Math.cos(b.phase * 0.45) * 1.2;
-            bossShip.rotation.y += 0.008;
-            bossShip.rotation.z = Math.sin(b.phase * 0.6) * 0.15;
-
-            b.shootTimer -= delta;
-            if (b.shootTimer <= 0 && gameState.playing && !gameState.inQuiz) {
-                b.shootTimer = 0.9 + Math.random() * 0.8;
-                // Boss shoots spread
-                const count = 3 + Math.floor(gameState.wave / 2);
-                for (let k = 0; k < count; k++) {
-                    const laserGeo = new THREE.SphereGeometry(0.3, 6, 6);
-                    const laserMat = new THREE.MeshPhongMaterial({ color: 0xff00ff, emissive: 0xff00aa, emissiveIntensity: 2 });
-                    const laser = new THREE.Mesh(laserGeo, laserMat);
-                    laser.position.copy(bossShip.position);
-                    const target = playerShip ? playerShip.position : new THREE.Vector3(0, -4, 8);
-                    const dir = new THREE.Vector3().subVectors(target, bossShip.position).normalize();
-                    dir.x += (Math.random() - 0.5) * 0.4;
-                    dir.y += (Math.random() - 0.5) * 0.4;
-                    laser.userData = { velocity: dir.multiplyScalar(0.1) };
-                    scene.add(laser);
-                    enemyLasers.push(laser);
-                }
-                playSound('shoot');
-            }
-        }
-    }
-
-    // Enemy lasers
-    for (let i = enemyLasers.length - 1; i >= 0; i--) {
-        const el = enemyLasers[i];
-        el.position.add(el.userData.velocity);
-
-        // Out of bounds
-        if (el.position.z > 20 || el.position.z < -40 || Math.abs(el.position.x) > 25 || Math.abs(el.position.y) > 20) {
-            scene.remove(el);
-            enemyLasers.splice(i, 1);
-            continue;
-        }
-
-        // Hit player
-        if (playerShip && el.position.distanceTo(playerShip.position) < 1.1) {
-            damagePlayer(6);
-            createExplosion(el.position, 0.7, 0xff0000);
-            scene.remove(el);
-            enemyLasers.splice(i, 1);
-            continue;
-        }
-
-        // Hit lab (position around lab building)
-        const labPos = new THREE.Vector3(0, -2, -36);
-        if (el.position.distanceTo(labPos) < 4) {
-            damageLab(6);
-            createExplosion(el.position, 0.8, 0xff6600);
-            scene.remove(el);
-            enemyLasers.splice(i, 1);
-        }
-    }
-
-    // Explosions
-    for (let i = explosions.length - 1; i >= 0; i--) {
-        const exp = explosions[i];
-        exp.userData.life -= delta;
-        if (exp.userData.life <= 0) {
-            scene.remove(exp);
-            explosions.splice(i, 1);
-            continue;
-        }
-        const positions = exp.geometry.attributes.position.array;
-        exp.userData.velocities.forEach((v, idx) => {
-            positions[idx*3] += v.x;
-            positions[idx*3+1] += v.y;
-            positions[idx*3+2] += v.z;
-        });
-        exp.geometry.attributes.position.needsUpdate = true;
-        exp.material.opacity = exp.userData.life / exp.userData.maxLife;
-    }
-
-    // Stars
-    if (stars) stars.rotation.y += 0.00015;
-
-    renderer.render(scene, camera);
+    document.getElementById('boss-hp-container').classList.remove('active');
+    startWave(1);
+    lastTimestamp = performance.now();
 }
 
 // ==================== INPUT ====================
 function setupInput() {
-    window.addEventListener('keydown', (e) => {
-        const k = e.key.toLowerCase();
-        gameState.keys[k] = true;
-        if (k === ' ' || e.key === 'Space') {
-            e.preventDefault();
-            gameState.firePressed = true;
-        }
-        if (e.key === 'Escape') {
-            e.preventDefault();
-            togglePause();
-        }
-    });
-    window.addEventListener('keyup', (e) => {
-        const k = e.key.toLowerCase();
-        gameState.keys[k] = false;
-        if (k === ' ' || e.key === 'Space') {
-            gameState.firePressed = false;
-        }
-    });
+    const canvasEl = document.getElementById('gameCanvas');
 
-    const canvas = renderer.domElement;
-    canvas.addEventListener('mousedown', (e) => { e.preventDefault(); gameState.firePressed = true; });
-    canvas.addEventListener('mouseup', () => { gameState.firePressed = false; });
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-
-    // Joystick
-    const joystickArea = document.getElementById('joystick');
-    const joystickKnob = document.getElementById('joystick-knob');
-    let joystickTouchId = null;
-    let joystickCenter = { x: 0, y: 0 };
-    let knobMaxDist = 40;
-
-    function updateKnobMaxDist() {
-        const rect = joystickArea.getBoundingClientRect();
-        knobMaxDist = rect.width * 0.35;
+    function movePlayerTo(clientX, clientY) {
+        if (G.state !== 'playing') return;
+        G.player.x = Math.max(G.player.w/2, Math.min(G.canvasW - G.player.w/2, clientX));
+        G.player.y = Math.max(G.player.h/2 + 40, Math.min(G.canvasH - G.player.h/2 - 10, clientY));
     }
 
-    joystickArea.addEventListener('touchstart', (e) => {
+    // Touch
+    canvasEl.addEventListener('touchstart', (e) => {
         e.preventDefault();
-        if (joystickTouchId !== null) return;
+        initAudio();
+        if (G.state !== 'playing') return;
         const touch = e.changedTouches[0];
-        joystickTouchId = touch.identifier;
-        const rect = joystickArea.getBoundingClientRect();
-        joystickCenter = { x: rect.left + rect.width/2, y: rect.top + rect.height/2 };
-        updateKnobMaxDist();
-        gameState.joystickActive = true;
+        G.touchId = touch.identifier;
+        G.touchActive = true;
+        movePlayerTo(touch.clientX, touch.clientY);
+        document.getElementById('touch-indicator').style.display = 'none';
     }, { passive: false });
 
-    window.addEventListener('touchmove', (e) => {
-        if (!gameState.joystickActive || joystickTouchId === null) return;
-        for (const touch of e.changedTouches) {
-            if (touch.identifier === joystickTouchId) {
-                e.preventDefault();
-                const dx = touch.clientX - joystickCenter.x;
-                const dy = touch.clientY - joystickCenter.y;
-                const dist = Math.min(Math.sqrt(dx*dx + dy*dy), knobMaxDist);
-                const angle = Math.atan2(dy, dx);
-                const knobX = Math.cos(angle) * dist;
-                const knobY = Math.sin(angle) * dist;
-                joystickKnob.style.transform = `translate(${knobX}px, ${knobY}px)`;
-                gameState.joystickVector.x = dx / knobMaxDist;
-                gameState.joystickVector.y = -dy / knobMaxDist;
-            }
-        }
-    }, { passive: false });
-
-    function endJoystick(e) {
-        for (const touch of e.changedTouches) {
-            if (touch.identifier === joystickTouchId) {
-                gameState.joystickActive = false;
-                gameState.joystickVector = { x: 0, y: 0 };
-                joystickKnob.style.transform = 'translate(0px, 0px)';
-                joystickTouchId = null;
-            }
-        }
-    }
-    window.addEventListener('touchend', endJoystick);
-    window.addEventListener('touchcancel', endJoystick);
-
-    // Mouse joystick fallback (for testing)
-    joystickArea.addEventListener('mousedown', (e) => {
+    canvasEl.addEventListener('touchmove', (e) => {
         e.preventDefault();
-        const rect = joystickArea.getBoundingClientRect();
-        joystickCenter = { x: rect.left + rect.width/2, y: rect.top + rect.height/2 };
-        updateKnobMaxDist();
-        gameState.joystickActive = true;
-        const moveHandler = (ev) => {
-            const dx = ev.clientX - joystickCenter.x;
-            const dy = ev.clientY - joystickCenter.y;
-            const dist = Math.min(Math.sqrt(dx*dx + dy*dy), knobMaxDist);
-            const angle = Math.atan2(dy, dx);
-            joystickKnob.style.transform = `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px)`;
-            gameState.joystickVector.x = dx / knobMaxDist;
-            gameState.joystickVector.y = -dy / knobMaxDist;
-        };
-        const upHandler = () => {
-            gameState.joystickActive = false;
-            gameState.joystickVector = { x: 0, y: 0 };
-            joystickKnob.style.transform = 'translate(0px, 0px)';
-            window.removeEventListener('mousemove', moveHandler);
-            window.removeEventListener('mouseup', upHandler);
-        };
-        window.addEventListener('mousemove', moveHandler);
-        window.addEventListener('mouseup', upHandler);
+        if (!G.touchActive || G.state !== 'playing') return;
+        for (const touch of e.changedTouches) {
+            if (touch.identifier === G.touchId) {
+                movePlayerTo(touch.clientX, touch.clientY);
+            }
+        }
+    }, { passive: false });
+
+    canvasEl.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        for (const touch of e.changedTouches) {
+            if (touch.identifier === G.touchId) {
+                G.touchActive = false;
+                G.touchId = null;
+            }
+        }
+    }, { passive: false });
+
+    canvasEl.addEventListener('touchcancel', (e) => {
+        G.touchActive = false;
+        G.touchId = null;
+    }, { passive: false });
+
+    // Mouse
+    canvasEl.addEventListener('mousemove', (e) => {
+        if (G.state === 'playing') movePlayerTo(e.clientX, e.clientY);
     });
 
-    // Fire button
-    const fireBtn = document.getElementById('fire-btn');
-    fireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); gameState.firePressed = true; }, { passive: false });
-    fireBtn.addEventListener('touchend', (e) => { e.preventDefault(); gameState.firePressed = false; }, { passive: false });
-    fireBtn.addEventListener('touchcancel', (e) => { e.preventDefault(); gameState.firePressed = false; }, { passive: false });
-    fireBtn.addEventListener('mousedown', (e) => { e.preventDefault(); gameState.firePressed = true; });
-    fireBtn.addEventListener('mouseup', () => { gameState.firePressed = false; });
-    fireBtn.addEventListener('mouseleave', () => { gameState.firePressed = false; });
+    canvasEl.addEventListener('mousedown', (e) => {
+        initAudio();
+        if (G.state === 'playing') movePlayerTo(e.clientX, e.clientY);
+    });
 
-    // Prevent scrolling on touch
+    // Keyboard (for accessibility)
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (G.state === 'playing') togglePause();
+            else if (G.state === 'paused') togglePause();
+        }
+        const speed = 8;
+        if (G.state === 'playing') {
+            if (e.key === 'ArrowLeft' || e.key === 'a') G.player.x -= speed;
+            if (e.key === 'ArrowRight' || e.key === 'd') G.player.x += speed;
+            if (e.key === 'ArrowUp' || e.key === 'w') G.player.y -= speed;
+            if (e.key === 'ArrowDown' || e.key === 's') G.player.y += speed;
+            G.player.x = Math.max(G.player.w/2, Math.min(G.canvasW - G.player.w/2, G.player.x));
+            G.player.y = Math.max(G.player.h/2 + 40, Math.min(G.canvasH - G.player.h/2 - 10, G.player.y));
+        }
+    });
+
+    // Prevent context menu
+    canvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('touchmove', (e) => {
         if (e.target.closest('input, textarea, .modal-content')) return;
-        e.preventDefault();
+        if (G.state === 'playing' || G.state === 'paused') e.preventDefault();
     }, { passive: false });
 }
 
+// ==================== PAUSE ====================
 function togglePause() {
-    if (!gameState.playing || gameState.inQuiz) return;
-    gameState.paused = !gameState.paused;
-    if (gameState.paused) {
+    if (G.state === 'playing') {
+        G.state = 'paused';
         document.getElementById('pause-modal').classList.add('active');
-    } else {
+    } else if (G.state === 'paused') {
+        G.state = 'playing';
         document.getElementById('pause-modal').classList.remove('active');
-        clock.getDelta();
+        lastTimestamp = performance.now();
     }
 }
 
 // ==================== UI SETUP ====================
 function setupUI() {
-    // Menu buttons
+    // Start menu
     document.getElementById('btn-start').onclick = () => {
         document.getElementById('start-menu').classList.remove('active');
         document.getElementById('profile-menu').classList.add('active');
     };
-    document.getElementById('btn-instructions').onclick = () => {
-        document.getElementById('instructions-modal').classList.add('active');
+    document.getElementById('btn-howto').onclick = () => {
+        document.getElementById('howto-modal').classList.add('active');
     };
-    document.getElementById('btn-history').onclick = () => {
-        loadHistory();
-        document.getElementById('history-modal').classList.add('active');
-    };
-    document.getElementById('btn-settings').onclick = () => {
-        document.getElementById('settings-modal').classList.add('active');
+    document.getElementById('btn-about').onclick = () => {
+        document.getElementById('about-modal').classList.add('active');
     };
 
     // Ship selection
     document.querySelectorAll('.ship-option').forEach(opt => {
         opt.onclick = () => {
-            document.querySelectorAll('.ship-option').forEach(o => o.classList.remove('selected'));
+            document.querySelectorAll('.ship-option').forEach(o => {
+                o.classList.remove('selected');
+                o.style.borderColor = '#666';
+                o.style.boxShadow = 'none';
+            });
             opt.classList.add('selected');
-            gameState.shipColor = parseInt(opt.dataset.color);
+            opt.style.borderColor = opt.dataset.color;
+            opt.style.boxShadow = '0 0 20px ' + opt.dataset.color;
+            G.player.color = opt.dataset.color;
         };
     });
 
+    // Launch
     document.getElementById('btn-launch').onclick = () => {
         const name = document.getElementById('input-name').value.trim();
         if (!name) { alert('Nama pemain wajib diisi!'); return; }
-        gameState.playerName = name;
-        gameState.playerClass = document.getElementById('input-class').value.trim();
-        gameState.playerAbs = document.getElementById('input-abs').value.trim();
+        G.playerName = name;
+        G.playerClass = document.getElementById('input-class').value.trim();
         document.getElementById('profile-menu').classList.remove('active');
-        startGame();
+        initAudio();
+        resetGame();
+        document.getElementById('touch-indicator').style.display = 'block';
+        setTimeout(() => {
+            document.getElementById('touch-indicator').style.display = 'none';
+        }, 4000);
     };
 
+    // Pause
     document.getElementById('pause-btn').onclick = togglePause;
     document.getElementById('btn-resume').onclick = togglePause;
     document.getElementById('btn-restart').onclick = () => {
         document.getElementById('pause-modal').classList.remove('active');
         resetGame();
     };
-    document.getElementById('btn-pause-settings').onclick = () => {
-        document.getElementById('settings-modal').classList.add('active');
-    };
-    document.getElementById('btn-menu').onclick = () => {
+    document.getElementById('btn-pause-menu').onclick = () => {
         document.getElementById('pause-modal').classList.remove('active');
-        gameState.playing = false;
-        gameState.paused = false;
-        if (gameState.waveTransitionTimer) clearTimeout(gameState.waveTransitionTimer);
+        G.state = 'menu';
         document.getElementById('start-menu').classList.add('active');
     };
 
-    document.getElementById('btn-next-wave').onclick = nextWave;
+    // Quiz next
+    document.getElementById('btn-next-wave').onclick = nextWaveFromQuiz;
 
+    // Game over
     document.getElementById('btn-play-again').onclick = () => {
         document.getElementById('game-over').classList.remove('active');
         resetGame();
     };
-    document.getElementById('btn-view-results').onclick = () => {
+    document.getElementById('btn-gameover-menu').onclick = () => {
         document.getElementById('game-over').classList.remove('active');
-        loadHistory();
-        document.getElementById('history-modal').classList.add('active');
-    };
-    document.getElementById('btn-back-to-menu').onclick = () => {
-        document.getElementById('game-over').classList.remove('active');
+        G.state = 'menu';
         document.getElementById('start-menu').classList.add('active');
     };
 
+    // Victory
     document.getElementById('btn-victory-menu').onclick = () => {
         document.getElementById('victory-modal').classList.remove('active');
+        G.state = 'menu';
         document.getElementById('start-menu').classList.add('active');
     };
-
-    document.getElementById('clear-history-btn').onclick = () => {
-        if (confirm('Hapus semua riwayat permainan?')) {
-            localStorage.removeItem('genDefenderHistory');
-            loadHistory();
-        }
-    };
-
-    document.getElementById('volume-music').oninput = (e) => {
-        if (musicGain) musicGain.gain.value = parseFloat(e.target.value) * 0.4;
-    };
-    document.getElementById('volume-sfx').oninput = (e) => {
-        if (sfxGain) sfxGain.gain.value = parseFloat(e.target.value);
-    };
-}
-
-function resetGame() {
-    gameState.wave = 1;
-    gameState.score = 0;
-    gameState.combatScore = 0;
-    gameState.quizScore = 0;
-    gameState.waveBonusScore = 0;
-    gameState.playerHP = 100;
-    gameState.labHP = 100;
-    gameState.enemiesDestroyed = 0;
-    gameState.bossesDestroyed = 0;
-    gameState.totalQuestions = 0;
-    gameState.correctAnswers = 0;
-    gameState.wrongAnswers = 0;
-    gameState.playing = false;
-    gameState.paused = false;
-    gameState.inQuiz = false;
-    gameState.bossActive = false;
-    gameState.startTime = Date.now();
-    gameState.enemyIdCounter = 0;
-    gameState.quizIndex = 0;
-    if (gameState.waveTransitionTimer) clearTimeout(gameState.waveTransitionTimer);
-
-    resetQuizOrder();
-
-    // Clear entities
-    while (enemyGroup.children.length > 0) enemyGroup.remove(enemyGroup.children[0]);
-    if (bossShip) { bossGroup.remove(bossShip); bossShip = null; }
-    enemies = [];
-    lasers.forEach(l => scene.remove(l.mesh)); lasers = [];
-    enemyLasers.forEach(l => scene.remove(l)); enemyLasers = [];
-    explosions.forEach(e => scene.remove(e)); explosions = [];
-
-    // Reset player
-    if (playerShip) scene.remove(playerShip);
-    createPlayerShip(gameState.shipColor);
-    playerShip.position.set(0, arena.bottom + 1.5, 8);
-
-    startWave(1);
-    updateHUD();
-    clock.getDelta();
-    if (!gameState.animationId) animate();
-}
-
-function startGame() {
-    initAudio();
-    resetGame();
-    document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
-    updateHUD();
 }
 
 // ==================== INIT ====================
 function init() {
-    initThree();
-    updateArenaBounds();
     setupInput();
     setupUI();
-    loadHistory();
-    document.getElementById('start-menu').classList.add('active');
-
-    window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        updateArenaBounds();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-    window.addEventListener('orientationchange', () => {
-        setTimeout(() => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            updateArenaBounds();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }, 250);
-    });
-
-    animate();
+    shuffleQuiz();
+    // Set initial player position
+    G.player.x = G.canvasW / 2;
+    G.player.y = G.canvasH - 80;
+    lastTimestamp = performance.now();
+    animFrameId = requestAnimationFrame(gameLoop);
 }
 
 init();
